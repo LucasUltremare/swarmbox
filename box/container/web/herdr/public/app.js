@@ -113,6 +113,7 @@ import {
 } from './app/sysop-layout.js';
 import { initVoice } from './app/voice.js';
 import { initSysopZoom } from './app/sysop-zoom.js';
+import { initSettingsSearch } from './app/settings-search.js';
 import { initCommandPalette, isPaletteKey, openCommandPalette, toggleCommandPalette, parkTab } from './app/palette.js';
 import { matchShortcut } from './app/shortcuts.js';
 import { maybeStartTour } from './app/tour.js';
@@ -303,8 +304,18 @@ window.addEventListener('keydown', (e) => {
       e.stopPropagation();
       // a menu open inside Settings (the Box card's ⋯) closes first; the next Esc closes Settings
       if (typeof actions.settingsEscape === 'function' && actions.settingsEscape()) return;
+      // a query in the search of Settings is cleared first
+      if (typeof actions.settingsSearchEscape === 'function' && actions.settingsSearchEscape()) return;
       closeSettings();
       return;
+    }
+    if (isPaletteKey(e) || (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isRealFormField(e.target))) {
+      if (typeof actions.focusSettingsSearch === 'function') {
+        e.preventDefault();
+        e.stopPropagation();
+        actions.focusSettingsSearch();
+        return;
+      }
     }
     if (e.altKey && !e.ctrlKey && !e.metaKey) {
       const sc = matchAltShortcut(e);
@@ -994,6 +1005,7 @@ initWelcome({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker
 initTimeline();
 initVoice();
 initSettings();
+initSettingsSearch();
 initBoxUpdate();
 initStorageNotice();
 resumePreview();

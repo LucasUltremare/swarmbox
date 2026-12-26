@@ -34,6 +34,11 @@ hidden, and in the foot of the sessions sheet on a phone. Usage ([usage.md](usag
 side panel (a full-screen sheet on a phone); a Ctrl/Cmd, Shift or middle click opens them in a browser tab instead. A button is lit while
 what it opens is open, and Previews shows how many shared previews answer.
 
+**Settings.** `Alt+,` opens them. The sections are grouped (Studio, AI & Agents, Environment, System) and a search at the top finds a
+setting by the words of its row, in the interface language or in English, as well as a section, a theme, an agent, a keyboard shortcut or
+an installed package: `Ctrl/Cmd+K` or `/` focus it, `↑`/`↓` and `Enter` open a result, and `Esc` clears the query before it closes
+Settings. What it knows of the static rows is one table, `public/app/settings-index.js`, with the same catalog keys the rows print.
+
 **Themes.** Nine, six dark and three light, shared with the cockpit: [theme.md](theme.md). One of them, Compact, also changes the
 layout of the sidebar and of the empty stage; the other eight only change colors.
 
@@ -45,7 +50,7 @@ command palette; `Alt+O` the overview,
 `Alt+B` the sidebar, `Alt+U` the usage, `Alt+P` the previews, `Alt+,` the settings, `Alt+H` the earlier prompts to the
 agent of the tab; `Alt+S` the sysop panel, `Alt+Shift+S` the sysop in center focus, `Alt+M` the sysop's Now view, `Alt+G` type a goal;
 `Alt+T` the next theme, `Alt+=` / `Alt+-` / `Alt+0` the font size. The same keys work with any keyboard layout (the page matches the
-physical key). They come from one table (`public/app/shortcuts.js`): the cheat sheet in Settings › System lists them all, and the status
+physical key). They come from one table (`public/app/shortcuts.js`): the cheat sheet in Settings › Keyboard shortcuts lists them all, and the status
 bar shows the ones that fit with an *All shortcuts* link to it.
 
 **Command palette** (`Ctrl+K`, `Cmd+K` or `Alt+K`): one fuzzy search over the open tabs (jump to one), the parked sessions (wake one),
@@ -144,7 +149,7 @@ the `sysop` addon acts on when it is installed ([voice.md](voice.md)). The addon
 
 ## Language
 
-The box has two, in Settings › SwarmBox › Language, kept in `$SB_CONFIG_DIR/language.json` as `{"ui": ..., "agent": ..., "detected": ...}`.
+The box has two, in Settings › General › Language, kept in `$SB_CONFIG_DIR/language.json` as `{"ui": ..., "agent": ..., "detected": ...}`.
 **Interface** is the language of the Studio's words: `Auto` lets each browser show its own language (English when it is not a supported
 one), `English` or `Português (Brasil)` makes every device show that one; changing it reloads the page. **Language with Agents** is the
 language of the prompts the Studio's buttons type and of the Sysop; its default, `Same as interface`, is the interface's choice, or with

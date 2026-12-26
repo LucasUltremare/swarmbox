@@ -2,7 +2,8 @@
 // staged host config bar, live addon actions, and About popover.
 
 import { boxFetch } from './box-call.js';
-import { state, dom, actions, refreshAgentRegistry } from './state.js';
+import { state, dom, actions, refreshAgentRegistry, applyAgentColor } from './state.js';
+import { pixelIconHtml } from './icons.js';
 import {
   DEFAULT_THEME,
   THEMES,
@@ -65,9 +66,11 @@ function foldIdleRow() {
   ]);
 }
 
+let mobileView = 'index';
 export const SECTION_META = {
   appearance: { title: t('settings.section_appearance_title'), sub: t('settings.section_appearance_sub') },
-  box: { title: 'SwarmBox', sub: t('settings.section_box_sub') },
+  box: { title: t('settings.section_box_title'), sub: t('settings.section_box_sub') },
+  shortcuts: { title: t('settings.keyboard_shortcuts'), sub: t('settings.section_shortcuts_sub') },
   agents: { title: t('settings.section_agents_title'), sub: t('settings.section_agents_sub') },
   mcp: { title: t('settings.section_mcp_title'), sub: t('settings.section_mcp_sub') },
   browser: { title: t('settings.section_browser_title'), sub: t('settings.section_browser_sub') },
@@ -482,11 +485,12 @@ export function makeSkeleton(label, groups = [2, 3]) {
   return frag;
 }
 
-export function makeSettingRow({ title, keyBadge, desc, badge, control, stacked = false }) {
+export function makeSettingRow({ title, keyBadge, desc, badge, control, stacked = false, anchor = '', tone = '' }) {
   const titleChildren = [el('span', { text: title })];
   if (keyBadge) titleChildren.push(el('span', { class: 's-row-key', text: keyBadge }));
   if (badge) titleChildren.push(el('span', { class: `s-badge ${badge.tone || ''}`.trim(), text: badge.text }));
-  return el('div', { class: `s-row${stacked ? ' s-row-col' : ''}` }, [
+  // data-setting: what the search of Settings jumps to (a host setting's key, lower case, unless the row names its own)
+  return el('div', { class: `s-row${stacked ? ' s-row-col' : ''}`, 'data-setting': anchor || (keyBadge ? String(keyBadge).toLowerCase() : null), 'data-tone': tone || null }, [
     el('div', { class: 's-row-info' }, [
       el('div', { class: 's-row-title' }, titleChildren),
       desc ? el('div', { class: 's-row-desc', text: desc }) : null,
@@ -593,7 +597,7 @@ export function makeHostSelectRow(group, key, { title, desc, options, onSelect }
   });
 }
 
-export function makeHostToggleRow(group, key, { title, desc }) {
+export function makeHostToggleRow(group, key, { title, desc, tone = '' }) {
   if (currentHostField(group, key).hostOnly) {
     return makeHostOnlyRow(group, key, { title, desc, display: (v) => (v === '0' ? t('settings.state_off') : t('settings.state_on')) });
   }
@@ -607,6 +611,7 @@ export function makeHostToggleRow(group, key, { title, desc }) {
     title,
     keyBadge: key,
     desc,
+    tone,
     badge: makeHostFieldBadge(group, key),
     control: withHostReset(group, key, sw),
   });
@@ -891,7 +896,38 @@ export function renderBoxSection() {
     ]));
   }
 
-  // 1. Live preferences first: Sessions, Language, Git Worktrees
+  // 1. Live preferences first: Language, Sessions, Git Worktrees
+  const lang = state.language || {};
+  const localeNames = (lang.supported || Object.keys(LANGUAGE_NAMES)).map((id) => ({ id, label: LANGUAGE_NAMES[id] || id }));
+  // a refused save keeps the choice it had (nothing re-renders) and says why
+  const langSeg = (labelId, current, options, save) => segRadios(labelId, options, current, async (id) => {
+    try {
+      await save(id);
+    } catch (err) {
+      const why = errorText(err && err.data, '');
+      flashSettingsFeedback(why ? t('settings.save_failed_why', { why }) : t('settings.save_failed'), 'warn');
+      return;
+    }
+    renderSettingsBody();
+    flashSettingsFeedback(t('settings.saved'));
+  });
+  const langRow = (labelId, title, desc, seg) => el('div', { class: 's-row' }, [
+    el('div', { class: 's-row-info' }, [
+      el('div', { class: 's-row-title', id: labelId, text: title }),
+      el('div', { class: 's-row-desc', text: desc }),
+    ]),
+    seg,
+  ]);
+  const uiAuto = t('settings.language_auto_named', { name: LANGUAGE_NAMES[browserUiLocale()] || browserUiLocale() });
+  const langCard = el('div', { class: 's-card' }, [
+    langRow('s-seg-ui-language', t('settings.language_ui_title'), t('settings.language_ui_desc'),
+      langSeg('s-seg-ui-language', lang.ui || 'auto', [{ id: 'auto', label: uiAuto }, ...localeNames], saveUiLanguage)),
+    langRow('s-seg-agent-language', t('settings.language_agent_title'), t('settings.language_agent_desc'),
+      langSeg('s-seg-agent-language', lang.agent || 'auto', [{ id: 'auto', label: t('settings.language_agent_same') }, ...localeNames],
+        saveAgentLanguage)),
+  ]);
+  frag.appendChild(makeGroup(t('settings.language_group'), makeScopeBadge('live'), langCard));
+
   const sessPrefs = (state.boxConfig && state.boxConfig.session_prefs) || state.sessionPrefs;
   const saveSessPrefs = async (patch) => {
     const r = await boxFetch('/api/pins/prefs', {
@@ -926,37 +962,6 @@ export function renderBoxSection() {
     foldIdleRow(),
   ]);
   frag.appendChild(makeGroup(t('settings.sessions'), makeScopeBadge('live'), sessCard));
-
-  const lang = state.language || {};
-  const localeNames = (lang.supported || Object.keys(LANGUAGE_NAMES)).map((id) => ({ id, label: LANGUAGE_NAMES[id] || id }));
-  // a refused save keeps the choice it had (nothing re-renders) and says why
-  const langSeg = (labelId, current, options, save) => segRadios(labelId, options, current, async (id) => {
-    try {
-      await save(id);
-    } catch (err) {
-      const why = errorText(err && err.data, '');
-      flashSettingsFeedback(why ? t('settings.save_failed_why', { why }) : t('settings.save_failed'), 'warn');
-      return;
-    }
-    renderSettingsBody();
-    flashSettingsFeedback(t('settings.saved'));
-  });
-  const langRow = (labelId, title, desc, seg) => el('div', { class: 's-row' }, [
-    el('div', { class: 's-row-info' }, [
-      el('div', { class: 's-row-title', id: labelId, text: title }),
-      el('div', { class: 's-row-desc', text: desc }),
-    ]),
-    seg,
-  ]);
-  const uiAuto = t('settings.language_auto_named', { name: LANGUAGE_NAMES[browserUiLocale()] || browserUiLocale() });
-  const langCard = el('div', { class: 's-card' }, [
-    langRow('s-seg-ui-language', t('settings.language_ui_title'), t('settings.language_ui_desc'),
-      langSeg('s-seg-ui-language', lang.ui || 'auto', [{ id: 'auto', label: uiAuto }, ...localeNames], saveUiLanguage)),
-    langRow('s-seg-agent-language', t('settings.language_agent_title'), t('settings.language_agent_desc'),
-      langSeg('s-seg-agent-language', lang.agent || 'auto', [{ id: 'auto', label: t('settings.language_agent_same') }, ...localeNames],
-        saveAgentLanguage)),
-  ]);
-  frag.appendChild(makeGroup(t('settings.language_group'), makeScopeBadge('live'), langCard));
 
   const wtPrefs = (state.boxConfig && state.boxConfig.worktree_prefs) || state.worktreePrefs;
   const saveWtPrefs = async (patch) => {
@@ -1000,26 +1005,12 @@ export function renderBoxSection() {
   frag.appendChild(makeGroup(t('settings.git_worktrees'), makeScopeBadge('live'), wtCard));
 
   // 2. What the box applies by itself (box-settings.mjs): the default agent, auto-approve, the time zone, the addons of every start
+  // (the default agent, auto-approve and the addons of every start are in Agents: renderAgentBehavior)
   const coreCard = el('div', { class: 's-card' }, [
-    makeHostSelectRow('box', 'AGENT', {
-      title: t('settings.field_box_agent_title'),
-      desc: t('settings.field_box_agent_desc'),
-      options: [{ value: '', label: t('settings.agent_none') }]
-        .concat(state.agentReg.list.map((a) => ({ value: a.id, label: `${a.label || a.id} (${a.cmd || a.id})` }))),
-    }),
-    makeHostToggleRow('box', 'YOLO', {
-      title: t('settings.field_box_yolo_title'),
-      desc: t('settings.field_box_yolo_desc'),
-    }),
     makeHostInputRow('box', 'TZ', {
       title: t('settings.field_box_tz_title'),
       desc: t('settings.field_box_tz_desc'),
       placeholder: 'local',
-    }),
-    makeHostInputRow('box', 'WITH', {
-      title: t('settings.field_box_with_title'),
-      desc: t('settings.field_box_with_desc'),
-      placeholder: ['sysop', 'voice'].concat(state.agentReg.list.slice(0, 1).map((a) => a.addon || a.id)).join(','),
     }),
   ]);
   frag.appendChild(makeGroup(t('settings.runtime_web'), makeScopeBadge('live'), coreCard));
@@ -1761,7 +1752,7 @@ function addonProgress(a) {
 }
 
 function renderAddonListCard(addons, emptyKey) {
-  const addonList = el('div', { class: 's-card addon-list' });
+  const addonList = el('div', { class: `s-card addon-list${addons.some((a) => a.isAgent) ? ' agent-grid' : ''}` });
   if (addons.length === 0) {
     addonList.appendChild(el('div', { class: 'addon-row' }, [
       el('div', { class: 'addon-desc', text: t(emptyKey) }),
@@ -1771,17 +1762,23 @@ function renderAddonListCard(addons, emptyKey) {
   for (const a of addons) {
     const working = state.installingAddons.has(a.name);
     const parts = addonParts(a);
-    addonList.appendChild(el('div', { class: `addon-row${working ? ' is-working' : ''}` }, [
+    // an agent's addon shows the agent: its own icon, its colour, its name (the addon's name stays beside it, as the command)
+    const agent = a.isAgent ? agentOfAddon(a) : null;
+    const row = el('div', { class: `addon-row${working ? ' is-working' : ''}${agent ? ' is-agent' : ''}${a.installed ? ' is-installed' : ''}`, 'data-setting': `addon-${a.name}` }, [
+      agent ? agentFace(agent.id) : null,
       el('div', { class: 's-row-info' }, [
         el('div', { class: 's-row-title' }, [
-          el('span', { class: 'addon-name', text: a.name }),
+          el('span', { class: 'addon-name', text: agent ? (agent.label || agent.id) : a.name }),
+          agent && (agent.label || agent.id) !== a.name ? el('span', { class: 's-row-key', text: a.name }) : null,
           parts.meta.length ? el('span', { class: 's-row-meta' }, parts.meta) : null,
         ]),
         addonDescription(a) ? el('div', { class: 'addon-desc', text: addonDescription(a) }) : null,
         addonProgress(a),
       ]),
       el('div', { class: 'addon-actions' }, parts.actions),
-    ]));
+    ]);
+    if (agent) applyAgentColor(row, agent.id);
+    addonList.appendChild(row);
   }
   return addonList;
 }
@@ -1815,6 +1812,77 @@ export function renderAddonCard(name, { after = null, statusText = null, statusD
   ]);
 }
 
+// The agent an addon installs (the registry: /api/agents), for its face, its colour and its name; null for an addon that is no agent.
+function agentOfAddon(a) {
+  return state.agentReg.list.find((x) => x.addon === a.name || x.id === a.name) || null;
+}
+
+// A square with the agent's own pixel icon, in the agent's colour (applyAgentColor on a parent gives --ac-*).
+function agentFace(id) {
+  const face = el('span', { class: 'agent-face', 'aria-hidden': 'true' });
+  face.innerHTML = pixelIconHtml(id);
+  return face;
+}
+
+// Agents > Behaviour: which agent a new box session starts with (tiles with each agent's face; the plain select stays for the themes
+// that do not draw them), auto-approve, and the addons of every start. The three are the box's own settings (box-settings.mjs).
+function renderAgentBehavior() {
+  const cur = effectiveHostValue('box', 'AGENT');
+  const locked = Boolean(currentHostField('box', 'AGENT').hostOnly);
+  const choices = [{ value: '', label: t('settings.agent_none'), kind: 'shell' }]
+    .concat(state.agentReg.list.map((a) => ({ value: a.id, label: a.label || a.id, kind: a.id })));
+  const tiles = el('div', { class: 'agent-tiles', role: 'radiogroup', 'aria-label': t('settings.field_box_agent_title') }, choices.map((c) => {
+    const on = c.value === cur;
+    const tile = el('button', {
+      type: 'button', class: `agent-tile${on ? ' active' : ''}`, role: 'radio', 'aria-checked': on ? 'true' : 'false',
+      disabled: locked ? 'disabled' : null,
+      onClick: () => { applyHostSetting('box', 'AGENT', c.value); renderSettingsBody(); },
+    }, [agentFace(c.kind), el('span', { class: 'agent-tile-name', text: c.label })]);
+    if (c.value) applyAgentColor(tile, c.value);
+    return tile;
+  }));
+  const card = el('div', { class: 's-card' }, [
+    el('div', { class: 's-row s-row-col compact-only', 'data-setting': 'agent-tiles' }, [
+      el('div', { class: 's-row-info' }, [
+        el('div', { class: 's-row-title' }, [el('span', { text: t('settings.field_box_agent_title') }), el('span', { class: 's-row-key', text: 'AGENT' })]),
+        el('div', { class: 's-row-desc', text: t('settings.field_box_agent_desc') }),
+      ]),
+      tiles,
+    ]),
+    el('div', { class: 'not-compact' }, [makeHostSelectRow('box', 'AGENT', {
+      title: t('settings.field_box_agent_title'),
+      desc: t('settings.field_box_agent_desc'),
+      options: [{ value: '', label: t('settings.agent_none') }]
+        .concat(state.agentReg.list.map((a) => ({ value: a.id, label: `${a.label || a.id} (${a.cmd || a.id})` }))),
+    })]),
+    makeHostToggleRow('box', 'YOLO', {
+      title: t('settings.field_box_yolo_title'),
+      desc: t('settings.field_box_yolo_desc'),
+      tone: 'danger',
+    }),
+    makeHostInputRow('box', 'WITH', {
+      title: t('settings.field_box_with_title'),
+      desc: t('settings.field_box_with_desc'),
+      placeholder: ['sysop', 'voice'].concat(state.agentReg.list.slice(0, 1).map((a) => a.addon || a.id)).join(','),
+    }),
+  ]);
+  return makeGroup(t('settings.agents_behavior'), makeScopeBadge('live'), card);
+}
+
+// Settings > Keyboard shortcuts: the cheat sheet of app/shortcuts.js, a section of its own
+export function renderShortcutsSection() {
+  const frag = document.createDocumentFragment();
+  for (const [group, titleKey] of SHORTCUT_GROUPS) {
+    frag.appendChild(makeGroup(t(titleKey), null, el('div', { class: 's-card' }, [
+      el('div', { class: 'kbd-grid kbd-grid-page' }, SHORTCUTS.filter((sc) => sc.group === group).map((sc) => el('div', { class: 'kbd-row', 'data-shortcut-id': sc.id, 'data-setting': `kbd-${sc.id}` }, [
+        el('span', { text: t(sc.label) }),
+        el('kbd', { text: formatShortcut(sc.id) }),
+      ]))),
+    ])));
+  }
+  return frag;
+}
+
 export function renderAgentsSection() {
   if (!state.boxConfig) return renderLoadingOrError();
   if (!state.agentAuth && typeof actions.fetchAgentAuth === 'function') {
@@ -1823,6 +1891,7 @@ export function renderAgentsSection() {
   const frag = document.createDocumentFragment();
   const addons = Array.isArray(state.boxConfig.addons) ? state.boxConfig.addons : [];
   const agents = addons.filter((a) => a.isAgent);
+  frag.appendChild(renderAgentBehavior());
   frag.appendChild(makeGroup(
     t('settings.agents_group'),
     el('span', { class: 's-badge muted', text: t('settings.addons_active', { active: agents.filter((a) => a.installed).length, total: agents.length }) }),
@@ -1866,18 +1935,6 @@ export function renderSystemSection() {
     ]),
   ]);
   frag.appendChild(makeGroup(t('settings.ssh_identity'), copyKeyBtn, keyCard));
-
-  // 3. Keyboard shortcuts cheat sheet: open on desktop, collapsed by default on mobile
-  const kbdCard = el('div', { class: 's-card' }, SHORTCUT_GROUPS.map(([group, titleKey]) => el('div', { class: 'kbd-group' }, [
-    el('div', { class: 'kbd-group-title', text: t(titleKey) }),
-    el('div', { class: 'kbd-grid' }, SHORTCUTS.filter((sc) => sc.group === group).map((sc) => el('div', { class: 'kbd-row', 'data-shortcut-id': sc.id }, [
-      el('span', { text: t(sc.label) }),
-      el('kbd', { text: formatShortcut(sc.id) }),
-    ]))),
-  ])));
-  frag.appendChild(makeAdvanced(t('settings.keyboard_shortcuts'), kbdCard, {
-    open: typeof window === 'undefined' || window.innerWidth > 860,
-  }));
 
   return frag;
 }
@@ -2205,6 +2262,11 @@ export function renderSettingsBody() {
   const meta = SECTION_META[state.settingsSection] || SECTION_META.appearance;
   if (dom.settingsTitleEl) dom.settingsTitleEl.textContent = meta.title;
   if (dom.settingsSubEl) dom.settingsSubEl.textContent = meta.sub;
+  const headIco = typeof document !== 'undefined' ? document.getElementById('settings-head-ico') : null;
+  if (headIco && dom.settingsNavEl) {
+    const svg = dom.settingsNavEl.querySelector(`.snav-item[data-section="${state.settingsSection}"] svg`);
+    headIco.replaceChildren(...(svg ? [svg.cloneNode(true)] : []));
+  }
   if (dom.settingsNavEl) {
     dom.settingsNavEl.querySelectorAll('.snav-item').forEach((btn) => {
       const isActive = btn.dataset.section === state.settingsSection;
@@ -2219,7 +2281,9 @@ export function renderSettingsBody() {
   const keep = active && active.id && dom.settingsBodyEl.contains(active) ? { id: active.id, start: null, end: null, dir: null } : null;
   if (keep) { try { keep.start = active.selectionStart; keep.end = active.selectionEnd; keep.dir = active.selectionDirection; } catch (_) {} }
   dom.settingsBodyEl.innerHTML = '';
+  if (searchView && searchView(dom.settingsBodyEl)) { syncHostBar(); return; }
   renderSectionInto();
+  markHit();
   if (keep) {
     const again = document.getElementById(keep.id);
     if (again && dom.settingsBodyEl.contains(again) && !again.disabled) {
@@ -2232,9 +2296,85 @@ export function renderSettingsBody() {
   syncHostBar();
 }
 
+// settings-search.js gives its view: (bodyEl) -> true when a query is on and it drew the results (and the head's title) itself
+let searchView = null;
+export function setSettingsSearchView(fn) { searchView = fn; }
+
+// The row a search result jumped to: marked (class s-hit) for a moment, also after the redraws of that moment (a job's tick, a loaded
+// section), and brought into view once it exists. An anchor is a row's data-setting; a row without one is found by its title.
+function hitRow() {
+  const h = state.settingsHit;
+  if (!h || !dom.settingsBodyEl) return null;
+  let row = h.anchor ? dom.settingsBodyEl.querySelector(`[data-setting="${String(h.anchor).replace(/["\\]/g, '')}"]`) : null;
+  if (!row && h.title) {
+    const node = [...dom.settingsBodyEl.querySelectorAll('.s-row-title > span:first-child, .s-row-title, .s-group-label, .s-adv-title, .theme-card-name')]
+      .find((n) => n.textContent.trim() === h.title);
+    row = node ? node.closest('.s-row, .addon-row, .kbd-row, .theme-card, .s-adv, .s-group') : null;
+  }
+  return row;
+}
+function markHit() {
+  const h = state.settingsHit;
+  if (!h) return;
+  if (Date.now() > h.until) { state.settingsHit = null; return; }
+  const row = hitRow();
+  if (!row) return;
+  const adv = row.closest('details.s-adv');
+  if (adv && !adv.open) adv.open = true;
+  row.classList.add('s-hit');
+  if (!h.shown) {
+    h.shown = true;
+    // to the middle of the body, and only the body moves (ui-chrome.js scrollWithin says why)
+    const body = dom.settingsBodyEl;
+    const b = body.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    body.scrollTop += r.top - b.top - Math.max(0, (body.clientHeight - r.height) / 2);
+    const ctl = row.matches('button') ? row : row.querySelector('input, select, button, [tabindex]');
+    if (ctl && !ctl.disabled) ctl.focus({ preventScroll: true });
+  }
+}
+export function revealSetting(section, { anchor = '', title = '' } = {}) {
+  state.settingsHit = { anchor, title, until: Date.now() + 2600, shown: false };
+  goToSection(section);
+  // a section that loads its data draws its rows later: look again for a while
+  const started = Date.now();
+  const again = () => {
+    const h = state.settingsHit;
+    if (!h || h.shown || Date.now() - started > 4000) { if (h && h.shown) setTimeout(() => { if (state.settingsHit === h) { state.settingsHit = null; dom.settingsBodyEl.querySelector('.s-hit')?.classList.remove('s-hit'); } }, 2600); return; }
+    markHit();
+    setTimeout(again, 150);
+  };
+  setTimeout(again, 60);
+}
+
+// What each section reads when it shows
+function loadSection(section) {
+  if (section === 'stacks') loadStacks();
+  if (section === 'packages') loadPackages();
+  if (section === 'containers') loadContainers();
+  if (section === 'storage') loadStorage();
+  if (section === 'models') loadModels();
+  if (section === 'system') loadBox(true);
+  if (section === 'mcp') loadMcp();
+  if (section === 'browser') loadBrowser();
+}
+
+// goToSection(section): the section on screen (the nav's click, a search result), its data read
+export function goToSection(section) {
+  if (!SECTION_META[section]) return;
+  mobileView = 'section';
+  syncMobileView();
+  state.settingsSection = section;
+  dom.settingsBodyEl.scrollTop = 0;
+  renderSettingsBody();
+  loadSection(section);
+  if (!['appearance', 'shortcuts', 'stacks', 'packages', 'containers', 'storage'].includes(section) && !state.boxConfig) loadBoxConfig(true);
+}
+
 function renderSectionInto() {
   if (state.settingsSection === 'appearance') dom.settingsBodyEl.appendChild(renderAppearanceSection());
   else if (state.settingsSection === 'box') dom.settingsBodyEl.appendChild(renderBoxSection());
+  else if (state.settingsSection === 'shortcuts') dom.settingsBodyEl.appendChild(renderShortcutsSection());
   else if (state.settingsSection === 'agents') dom.settingsBodyEl.appendChild(renderAgentsSection());
   else if (state.settingsSection === 'mcp') dom.settingsBodyEl.appendChild(renderMcpSection());
   else if (state.settingsSection === 'browser') dom.settingsBodyEl.appendChild(renderBrowserSection());
@@ -2248,7 +2388,6 @@ function renderSectionInto() {
   else dom.settingsBodyEl.appendChild(renderSystemSection());
 }
 
-let mobileView = 'index';
 function syncMobileView() {
   const dlg = dom.settingsDialogEl || (typeof document !== 'undefined' ? document.getElementById('settings-dialog') : null);
   if (dlg && dlg.dataset) dlg.dataset.mobileView = mobileView;
@@ -2271,14 +2410,7 @@ export function openSettings(section = null) {
   for (const name of [...state.addonMessages.keys()]) if (!state.installingAddons.has(name)) state.addonMessages.delete(name);
   renderSettingsBody();
   loadBoxConfig(true);
-  if (state.settingsSection === 'stacks') loadStacks();
-  if (state.settingsSection === 'packages') loadPackages();
-  if (state.settingsSection === 'containers') loadContainers();
-  if (state.settingsSection === 'storage') loadStorage();
-  if (state.settingsSection === 'models') loadModels();
-  if (state.settingsSection === 'system') loadBox(true);
-  if (state.settingsSection === 'mcp') loadMcp();
-  if (state.settingsSection === 'browser') loadBrowser();
+  loadSection(state.settingsSection);
   resumeJobs();
   // the focus goes to the section's own entry of the nav (or the mobile Back button when drilling straight into a section)
   const current = () => {
@@ -2324,7 +2456,7 @@ export function renderShortcutHint(box) {
     class: 'sb-all-shortcuts',
     text: t('page.shortcuts_all'),
     title: t('page.shortcuts_all_title'),
-    onClick: () => openSettings('system'),
+    onClick: () => openSettings('shortcuts'),
   });
   for (const item of items) box.appendChild(item);
   box.appendChild(all);
@@ -2380,23 +2512,12 @@ export function initSettings() {
     dom.settingsNavEl.addEventListener('click', (e) => {
       const btn = e.target.closest('.snav-item[data-section]');
       if (!btn) return;
-      mobileView = 'section';
-      syncMobileView();
-      state.settingsSection = btn.dataset.section;
-      dom.settingsBodyEl.scrollTop = 0;
-      renderSettingsBody();
+      state.settingsHit = null;
+      if (typeof actions.clearSettingsSearch === 'function') actions.clearSettingsSearch();
+      goToSection(btn.dataset.section);
       if (typeof window !== 'undefined' && window.innerWidth <= 860 && btnSettingsBack) {
         btnSettingsBack.focus({ preventScroll: true });
       }
-      if (state.settingsSection === 'stacks') loadStacks();
-      if (state.settingsSection === 'packages') loadPackages();
-      if (state.settingsSection === 'containers') loadContainers();
-      if (state.settingsSection === 'storage') loadStorage();
-      if (state.settingsSection === 'models') loadModels();
-      if (state.settingsSection === 'system') loadBox(true);
-      if (state.settingsSection === 'mcp') loadMcp();
-      if (state.settingsSection === 'browser') loadBrowser();
-      if (!['appearance', 'stacks', 'packages', 'containers', 'storage'].includes(state.settingsSection) && !state.boxConfig) loadBoxConfig(true);
     });
   }
   // /?settings=<section> (the page after an MCP authorization links back so): that section opens, and the address loses the query

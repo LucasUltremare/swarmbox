@@ -89,6 +89,13 @@ export function t(key, vars = {}) {
   return String(value).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : KEY_VARS[k] !== undefined ? KEY_VARS[k] : m));
 }
 
+// tIn(loc, key): the plain words of a key in one given language ('' when it has none or they are plural forms): the search of Settings
+// also finds a setting by its English name while the interface is in another language.
+export function tIn(loc, key) {
+  const value = entry(loc, key);
+  return typeof value === 'string' ? value : '';
+}
+
 // A failed call's words: the translation of its `error` code (errors.<code>) when there is one, else the server's message, else
 // the fallback. A translation keeps the detail the server's message ends with ("...: <folder>", "...in: a.js, b.js") in its
 // {detail}, and drops that slot when the message has none.

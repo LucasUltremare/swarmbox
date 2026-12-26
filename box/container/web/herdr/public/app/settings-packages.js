@@ -9,6 +9,7 @@ import { state } from './state.js';
 import { t, errorText, relativeTime } from './i18n.js';
 import { followJob, startJob } from './jobs.js';
 import { el, flashSettingsFeedback, makeBusyBtn, makeGroup, makeSkeleton, renderSettingsBody } from './settings.js';
+import { FEATURED_PACKAGES, PKG_CATEGORIES, pkgCatKey, pkgDescKey } from './packages-featured.js';
 
 export const PACKAGES_TARGET = '@packages';
 const armed = new Map();   // package -> timer: Remove asks for a second click
@@ -184,6 +185,9 @@ function renderSearch() {
       ]),
     ]),
   ]));
+  if (!state.packagesSearching && !hasSearch && !(state.packages && state.packages.index)) {
+    card.appendChild(el('div', { class: 's-row' }, [el('div', { class: 's-row-desc', text: t('settings.packages_first_search') })]));
+  }
   if (state.packagesSearching) {
     card.appendChild(el('div', { class: 's-row' }, [el('div', { class: 's-row-desc job-progress', text: t('settings.packages_searching_desc') })]));
   } else if (state.packagesSearchMsg) {
@@ -226,6 +230,54 @@ function renderSearch() {
     }
   }
   return makeGroup(t('settings.packages_find'), null, card);
+}
+
+// "Popular": the curated programs (packages-featured.js) as a grid of tiles, with chips that filter them by category here in the page.
+// A tile installs with one click (the same job as a search result's Install); one already in the box says so.
+let featuredCat = 'all';
+function renderFeatured(data) {
+  const blocked = Boolean(state.packagesBusy);
+  const have = new Set((Array.isArray(data.packages) ? data.packages : []).map((p) => p.attr));
+  const chip = (id, label) => el('button', {
+    type: 'button', class: `pkg-chip${featuredCat === id ? ' active' : ''}`, role: 'radio', 'aria-checked': featuredCat === id ? 'true' : 'false',
+    text: label, onClick: () => { featuredCat = id; rerender(); },
+  });
+  const chips = el('div', { class: 'pkg-chips', role: 'radiogroup', 'aria-label': t('settings.packages_popular') },
+    [chip('all', t('settings.pkg_cat_all'))].concat(PKG_CATEGORIES.map((c) => chip(c, t(pkgCatKey(c))))));
+  const grid = el('div', { class: 's-card pkg-grid' });
+  for (const f of FEATURED_PACKAGES) {
+    if (featuredCat !== 'all' && f.cat !== featuredCat) continue;
+    const installed = have.has(f.attr);
+    const installing = busyWith('add', f.attr);
+    const showProgressLine = installing && state.packagesProgress;
+    grid.appendChild(el('div', { class: `pkg-tile${installing ? ' is-working' : ''}${installed ? ' is-installed' : ''}`, 'data-pkg': f.attr, 'data-cat': f.cat, 'data-setting': `pkg-${f.attr}` }, [
+      el('div', { class: 'pkg-tile-head' }, [
+        el('span', { class: 'pkg-mono', 'aria-hidden': 'true', text: f.program.replace(/[^a-z0-9]/gi, '').slice(0, 2) }),
+        el('div', { class: 'pkg-tile-names' }, [
+          el('span', { class: 'addon-name', text: f.attr }),
+          f.program !== f.attr ? el('span', { class: 'pkg-runs', text: t('settings.packages_runs', { program: f.program }) }) : null,
+        ]),
+      ]),
+      el('div', {
+        class: showProgressLine ? 'pkg-tile-desc job-progress' : 'pkg-tile-desc',
+        'data-packages-progress': showProgressLine ? '' : null,
+        text: showProgressLine ? state.packagesProgress : t(pkgDescKey(f.attr)),
+      }),
+      el('div', { class: 'pkg-tile-foot' }, [
+        el('span', { class: 'pkg-cat', text: t(pkgCatKey(f.cat)) }),
+        installed
+          ? el('span', { class: 's-badge ok', text: t('settings.packages_installed') })
+          : installing
+            ? makeBusyBtn(t('settings.packages_installing'))
+            : el('button', {
+              type: 'button', class: 'sbtn-ghost', text: t('settings.packages_install'), 'aria-label': t('settings.packages_install_named', { name: f.attr }),
+              disabled: blocked ? 'disabled' : null, onClick: () => packagesAction('add', [f.attr]),
+            }),
+      ]),
+    ]));
+  }
+  const group = makeGroup(t('settings.packages_popular'), el('span', { class: 's-badge muted', text: t('settings.packages_popular_sub') }), el('div', { class: 'pkg-featured' }, [chips, grid]));
+  return group;
 }
 
 function renderInstalled(data) {
@@ -330,7 +382,12 @@ export function renderPackagesSection() {
   if (data.available === false) return el('div', { class: 's-note', text: t('settings.packages_unavailable') });
   const frag = document.createDocumentFragment();
   frag.appendChild(renderSearch());
-  frag.appendChild(renderInstalled(data));
+  // while a search shows its results the page is the search; else what the box has (when it has any), then the popular ones
+  const searching = Boolean(state.packagesResults || state.packagesSearching);
+  const hasPkgs = Array.isArray(data.packages) && data.packages.length > 0;
+  if (hasPkgs) frag.appendChild(renderInstalled(data));
+  if (!searching) frag.appendChild(renderFeatured(data));
+  if (!hasPkgs) frag.appendChild(renderInstalled(data));
   frag.appendChild(el('div', { class: 's-note', text: t('settings.packages_note') }));
   return frag;
 }

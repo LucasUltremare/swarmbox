@@ -177,6 +177,7 @@ export const state = {
   voiceDevice: { lang: '', status: 'unavailable' },
   countdownTimer: null,
   settingsOpen: false,
+  settingsHit: null,   // { anchor, title, until, shown }: the row a search result of Settings jumped to (settings.js markHit)
   settingsSection: 'appearance',
   boxConfig: null,
   boxConfigLoading: false,

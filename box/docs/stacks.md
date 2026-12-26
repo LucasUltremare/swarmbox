@@ -68,6 +68,10 @@ Packages) builds the gcloud again with it, at the version it has; `global remove
 keeps the components. `gcloud components update` is `swarmbox-stack global update`. A project that needs a fixed version of a
 program puts it in its own stack instead.
 
+In Settings › Packages, before any search, *Popular* lists a few dozen often-installed programs by category (cloud, Kubernetes, databases,
+languages, terminal, Git, media, secrets), each one click to install. The list is picked by hand (`public/app/packages-featured.js`):
+the box does not count installs.
+
 ## A project you cloned
 
 Loading an environment runs the code of its `.envrc` and `devenv.nix`, so a project you did not create loads nothing until

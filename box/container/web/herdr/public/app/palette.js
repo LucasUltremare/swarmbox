@@ -258,6 +258,8 @@ export function toggleCommandPalette() {
 
 export function openCommandPalette() {
   if (typeof document === 'undefined') return;
+  // in Settings the same keys go to its own search (app/settings-search.js)
+  if (state.settingsOpen && typeof actions.focusSettingsSearch === 'function') { actions.focusSettingsSearch(); return; }
   if (state.settingsOpen || state.fileDrawerOpen || state.pagePanel) return;
   const token = ++openToken;
   let commands = buildCommands(projectsCache);
