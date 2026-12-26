@@ -31,6 +31,7 @@ import { CONTAINERS_JOB, followContainersJob, loadContainers, renderContainersSe
 import { STORAGE_JOB, followStorageJob, loadStorage, renderStorageSection } from './settings-storage.js';
 import { loadMcp, mcpBusy, renderMcpSection } from './settings-mcp.js';
 import { browserBusy, loadBrowser, renderBrowserSection } from './settings-browser.js';
+import { loadConnections, renderConnectionsSection } from './settings-connections.js';
 import { startTour } from './tour.js';
 import { openDialog, closeDialog } from './dialog-focus.js';
 import {
@@ -77,6 +78,7 @@ export const SECTION_META = {
   models: { title: t('settings.section_models_title'), sub: t('settings.section_models_sub') },
   sysop: { title: 'Sysop', sub: t('settings.section_sysop_sub') },
   voice: { title: t('settings.section_voice_title'), sub: t('settings.section_voice_sub') },
+  connections: { title: t('settings.section_connections_title'), sub: t('settings.section_connections_sub') },
   stacks: { title: t('settings.section_stacks_title'), sub: t('settings.section_stacks_sub') },
   packages: { title: t('settings.section_packages_title'), sub: t('settings.section_packages_sub') },
   containers: { title: t('settings.section_containers_title'), sub: t('settings.section_containers_sub') },
@@ -2357,6 +2359,7 @@ function loadSection(section) {
   if (section === 'system') loadBox(true);
   if (section === 'mcp') loadMcp();
   if (section === 'browser') loadBrowser();
+  if (section === 'connections') loadConnections();
 }
 
 // goToSection(section): the section on screen (the nav's click, a search result), its data read
@@ -2368,12 +2371,13 @@ export function goToSection(section) {
   dom.settingsBodyEl.scrollTop = 0;
   renderSettingsBody();
   loadSection(section);
-  if (!['appearance', 'shortcuts', 'stacks', 'packages', 'containers', 'storage'].includes(section) && !state.boxConfig) loadBoxConfig(true);
+  if (!['appearance', 'shortcuts', 'connections', 'stacks', 'packages', 'containers', 'storage'].includes(section) && !state.boxConfig) loadBoxConfig(true);
 }
 
 function renderSectionInto() {
   if (state.settingsSection === 'appearance') dom.settingsBodyEl.appendChild(renderAppearanceSection());
   else if (state.settingsSection === 'box') dom.settingsBodyEl.appendChild(renderBoxSection());
+  else if (state.settingsSection === 'connections') dom.settingsBodyEl.appendChild(renderConnectionsSection());
   else if (state.settingsSection === 'shortcuts') dom.settingsBodyEl.appendChild(renderShortcutsSection());
   else if (state.settingsSection === 'agents') dom.settingsBodyEl.appendChild(renderAgentsSection());
   else if (state.settingsSection === 'mcp') dom.settingsBodyEl.appendChild(renderMcpSection());

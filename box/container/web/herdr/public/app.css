@@ -11524,6 +11524,29 @@ button.tl-row { cursor: pointer; }
 @keyframes ss-found { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes ss-shake { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
 
+/* Settings > Connections (settings-connections.js): the one-time code of the GitHub sign-in, the host's commands of Tailscale */
+.conn-row .s-row-title { display: flex; align-items: center; gap: 8px; }
+.conn-device { flex-direction: column; align-items: stretch; gap: 14px; }
+.conn-step { display: flex; align-items: flex-start; gap: 12px; }
+.conn-step-n {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-family: var(--mono); font-size: 11px;
+  font-weight: 700; color: var(--accent-bright); background: var(--accent-bg); border: 1px solid var(--border-strong);
+}
+.conn-step-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.conn-code-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.conn-code {
+  font-family: var(--mono); font-size: 24px; font-weight: 700; letter-spacing: 0.14em; color: var(--text); padding: 8px 16px;
+  border-radius: var(--r-lg); border: 1px dashed var(--border-strong); background: var(--surface-2); user-select: all;
+}
+.conn-open { display: inline-flex; align-items: center; text-decoration: none; }
+.conn-cmd-line {
+  display: inline-block; margin-top: 4px; font-family: var(--mono); font-size: var(--fs); color: var(--text); padding: 3px 8px;
+  border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--border); user-select: all; overflow-wrap: anywhere;
+}
+.conn-repo .s-row-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn-repo > .s-row-info { min-width: 0; }
+.conn-empty { justify-content: center; padding: 22px 14px; text-align: center; }
+:root[data-theme="compact"] .conn-code { border-radius: 12px; }
 :root[data-theme="compact"] .s-badge.s-scope { font-family: var(--sans); }
 :root[data-theme="compact"] .agent-grid .sbtn-primary { background: transparent; border: 1px solid var(--ac-strong, var(--border-strong)); color: var(--text); box-shadow: none; }
 :root[data-theme="compact"] .agent-tiles { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }

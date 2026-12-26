@@ -26,6 +26,7 @@ they are in the git history.
 
 - [cloudflare.md](cloudflare.md): remote access with `swarmbox remote` (Cloudflare Tunnel and Access, e-mail one-time code).
 - [tailscale.md](tailscale.md): the Web Studio on your other devices, signed in by Tailscale.
+- [connections.md](connections.md): GitHub, its repositories and Tailscale in Settings › Connections.
 - [previews.md](previews.md): a dev server of the box at its own address, through the web port.
 - [browser.md](browser.md): the shared headless Chromium the agents drive, and the Browser page.
 - [mcp.md](mcp.md): the MCP servers every agent gets, configured once.

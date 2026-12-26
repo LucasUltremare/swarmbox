@@ -65,6 +65,11 @@ export const SETTINGS_INDEX = [
   ['models', 'settings.models_catalogue', ''],
   ['models', 'settings.models_headroom_title', 'settings.models_headroom_desc'],
 
+  ['connections', 'settings.conn_index_github', 'settings.conn_github_off_desc', '', 'conn-github'],
+  ['connections', 'settings.conn_repos', 'settings.conn_index_repos_desc', '', 'conn-repos'],
+  ['connections', 'settings.conn_index_tailscale', 'settings.conn_ts_host_note', '', 'conn-tailscale'],
+  ['connections', 'settings.ssh_identity', 'settings.ssh_key_desc', '', 'conn-ssh'],
+
   ['packages', 'settings.packages_find', ''],
   ['packages', 'settings.packages_popular', 'settings.packages_popular_sub'],
   ['packages', 'settings.packages_installed_title', ''],
@@ -96,6 +101,7 @@ export const SECTION_WORDS = {
   sysop: 'settings.kw_sysop',
   voice: 'settings.kw_voice',
   models: 'settings.kw_models',
+  connections: 'settings.kw_connections',
   packages: 'settings.kw_packages',
   stacks: 'settings.kw_stacks',
   containers: 'settings.kw_containers',
