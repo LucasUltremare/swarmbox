@@ -27,6 +27,7 @@ JSON_ERRORS = {"swarmbox-tabs.py", "swarmbox-worktree.py", "swarmbox-pins.py", "
 OTHERS = {
     "swarmbox-doctor.py": "its command line is being reworked with its log checks",
     "swarmbox-install.sh": "runs as `podman run IMAGE install`, outside the box; it has no `help` word",
+    "swarmbox-git.sh": "the box's git: its help is git's",
     "swarmbox-attach.sh": "sourced by the shell, not a command",
 }
 USAGE_64 = {"swarmbox-addon.sh"}

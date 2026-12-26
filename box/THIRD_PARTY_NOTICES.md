@@ -176,6 +176,13 @@ in the image, where they were installed.
 - Source: https://github.com/starship/starship
 - [verified: LICENSE of tag v1.27.0, "ISC License, Copyright (c) 2019-2022, Starship Contributors"; 2026-11-08]
 
+### gitleaks
+
+- Version: 8.30.1 (`ARG GITLEAKS_VERSION`, release archive with its SHA-256 checked; the box's scan before a push, `docs/secrets.md`)
+- License: MIT
+- Source: https://github.com/gitleaks/gitleaks
+- [owner-check: LICENSE of tag v8.30.1]
+
 ### uv
 
 - Version: 0.9.5 (`ARG UV_VERSION`, installer script of that version)

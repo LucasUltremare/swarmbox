@@ -13,6 +13,7 @@ they are in the git history.
 
 ## Guides: the Studio and everyday work
 
+- [secrets.md](secrets.md): keys and passwords are looked for before a push.
 - [web-terminal.md](web-terminal.md): the Web Studio, the browser terminal of the box: keys, phone, language, logs.
 - [sidebar-order.md](sidebar-order.md): the agent list in your order: moving, folding, the Inbox, the last answer.
 - [last-prompt.md](last-prompt.md): the bar with the last prompt sent to an agent, and the way back to it in the history.

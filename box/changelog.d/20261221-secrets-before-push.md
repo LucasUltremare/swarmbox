@@ -1,0 +1,1 @@
+- Added: a push from the box, by the Studio, a terminal or an agent, is refused when its commits hold a key or a password; gitleaks finds them, and `docs/secrets.md` says how to allow a false alarm.

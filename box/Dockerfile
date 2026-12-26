@@ -163,6 +163,20 @@ RUN case "$(dpkg --print-architecture)" in \
     ln -sf /usr/local/bin/herdr-core /usr/local/bin/hc && \
     rm -f "/tmp/$T" && hc --version
 
+# gitleaks, for the secret scan before every push (docs/secrets.md), pinned by the SHA-256 the release publishes.
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+RUN case "$(dpkg --print-architecture)" in \
+        amd64) T=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz; SHA256=$GITLEAKS_SHA256_AMD64 ;; \
+        arm64) T=gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz; SHA256=$GITLEAKS_SHA256_ARM64 ;; \
+        *) echo "gitleaks: unsupported architecture $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac && \
+    curl -fsSL -o "/tmp/$T" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$T" && \
+    echo "$SHA256  /tmp/$T" | sha256sum -c - && \
+    tar -xzf "/tmp/$T" -C /usr/local/bin gitleaks && chmod 755 /usr/local/bin/gitleaks && \
+    rm -f "/tmp/$T" && gitleaks version
+
 # Dependencies for the herdr web gateway (ws + local xterm.js & symbol font bundles, zero runtime CDN calls).
 COPY container/web/herdr/package.json /usr/local/share/swarmbox/herdr-web/package.json
 RUN cd /usr/local/share/swarmbox/herdr-web && \
@@ -272,6 +286,9 @@ COPY container/scripts/swarmbox-pins.py /usr/local/bin/swarmbox-pins
 # Restart, reset or rebuild the box from inside it, through the host's warden (docs/warden-design.md).
 COPY container/scripts/swarmbox-box.py /usr/local/bin/swarmbox-box
 COPY container/scripts/swarmbox-worktree.py /usr/local/bin/swarmbox-worktree
+# The secret scan before a push, and the `git` that runs it (docs/secrets.md); the real git stays /usr/bin/git.
+COPY container/scripts/swarmbox-secrets.py /usr/local/bin/swarmbox-secrets
+COPY container/scripts/swarmbox-git.sh /usr/local/bin/git
 # The pass / warn / fail report of the box (`swarmbox doctor` on the host runs it after its own checks).
 COPY container/scripts/swarmbox-doctor.py /usr/local/bin/swarmbox-doctor
 COPY container/scripts/swarmbox-mobile.py /usr/local/bin/swarmbox-mobile
@@ -307,7 +324,7 @@ COPY container/entrypoint.sh /usr/local/bin/swarmbox-entrypoint
 RUN chmod 644 /etc/swarmbox/starship.toml /etc/swarmbox/bashrc.sh /etc/ssh/ssh_config.d/swarmbox.conf /etc/nix/nix.conf /usr/local/lib/swarmbox/stack-env.sh \
         /usr/local/lib/swarmbox/dirs.sh /usr/local/lib/swarmbox/swarmbox_agents.py /usr/local/lib/swarmbox/swarmbox_agent_auth.py /usr/local/lib/swarmbox/swarmbox_gpu.py /usr/local/lib/swarmbox/swarmbox_mcp.py /usr/local/lib/swarmbox/swarmbox_mcp_remote.py /etc/swarmbox/scripts/starship-init.sh /etc/swarmbox/scripts/messages.sh && \
     chmod 755 /usr/local/bin/swarmbox-statusline /usr/local/bin/swarmbox-pubkey \
-        /usr/local/bin/swarmbox-attach /usr/local/bin/swarmbox-open /usr/local/bin/swarmbox-preview /usr/local/bin/swarmbox-usage /usr/local/bin/swarmbox-podman /usr/local/bin/swarmbox-disk /usr/local/bin/swarmbox-web /usr/local/bin/swarmbox-addon /usr/local/bin/swarmbox-bus /usr/local/bin/swarmbox-sockact /usr/local/bin/swarmbox-mcp-lazy /usr/local/bin/swarmbox-browser /usr/local/bin/swarmbox-tabs /usr/local/bin/swarmbox-mobile /usr/local/bin/swarmbox-pins /usr/local/bin/swarmbox-box /usr/local/bin/swarmbox-worktree /usr/local/bin/swarmbox-doctor /usr/local/bin/swarmbox-state /usr/local/bin/swarmbox-power /usr/local/bin/swarmbox-agents /usr/local/bin/swarmbox-agent-auth /usr/local/bin/swarmbox-shim /usr/local/bin/swarmbox-gpu /usr/local/bin/swarmbox-stack /usr/local/bin/swarmbox-mcp /usr/local/bin/swarmbox-install /usr/local/bin/swarmbox-entrypoint && \
+        /usr/local/bin/swarmbox-attach /usr/local/bin/swarmbox-open /usr/local/bin/swarmbox-preview /usr/local/bin/swarmbox-usage /usr/local/bin/swarmbox-podman /usr/local/bin/swarmbox-disk /usr/local/bin/swarmbox-secrets /usr/local/bin/git /usr/local/bin/swarmbox-web /usr/local/bin/swarmbox-addon /usr/local/bin/swarmbox-bus /usr/local/bin/swarmbox-sockact /usr/local/bin/swarmbox-mcp-lazy /usr/local/bin/swarmbox-browser /usr/local/bin/swarmbox-tabs /usr/local/bin/swarmbox-mobile /usr/local/bin/swarmbox-pins /usr/local/bin/swarmbox-box /usr/local/bin/swarmbox-worktree /usr/local/bin/swarmbox-doctor /usr/local/bin/swarmbox-state /usr/local/bin/swarmbox-power /usr/local/bin/swarmbox-agents /usr/local/bin/swarmbox-agent-auth /usr/local/bin/swarmbox-shim /usr/local/bin/swarmbox-gpu /usr/local/bin/swarmbox-stack /usr/local/bin/swarmbox-mcp /usr/local/bin/swarmbox-install /usr/local/bin/swarmbox-entrypoint && \
     ln -sf /usr/local/bin/swarmbox-open /usr/local/bin/xdg-open && \
     chmod 755 /usr/local/share/swarmbox/host/swarmbox-host /usr/local/share/swarmbox/herdr-web/server.mjs /usr/local/share/swarmbox/herdr-web/cockpit.mjs && \
     chmod 644 /usr/local/share/swarmbox/agent-notes.md /usr/local/share/swarmbox/host/cloudflare-setup.py /usr/local/share/swarmbox/host/VERSION /usr/local/share/swarmbox/host/DEFAULTS && \

@@ -1860,6 +1860,16 @@ def pull_repo(repo_dir, env=None):
             "pre_sha": pre_sha, "post_sha": _full_head_sha(repo_root)}
 
 
+def _scan_secrets(repo_root):
+    """Refuses a push whose commits hold a key or a password (swarmbox-secrets, docs/secrets.md); nothing on a machine without it."""
+    if not shutil.which("swarmbox-secrets"):
+        return
+    p = subprocess.run(["swarmbox-secrets", "check-push", "-C", repo_root, "push"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                       text=True, errors="replace")
+    if p.returncode != 0:
+        raise WorktreeError("secrets_found" if p.returncode == 3 else "scan_failed", p.stderr.strip() or "the secret scan did not run")
+
+
 def push_repo(repo_dir, env=None, stream=False):
     """Push repo_root's current branch to its upstream (or origin if no upstream yet).
 
@@ -1892,6 +1902,7 @@ def push_repo(repo_dir, env=None, stream=False):
         # a new branch sends what no branch of the remote has, not its whole history
         n = _git(repo_root, "rev-list", "--count", "HEAD", "--not", "--remotes=origin", check=False)
         ahead = int(n.stdout.strip() or 0) if n.returncode == 0 else 0
+    _scan_secrets(repo_root)
     hook = _pre_push_hook(repo_root)
     if stream:
         if hook:
