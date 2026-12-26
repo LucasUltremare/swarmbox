@@ -103,6 +103,7 @@ const CATALOG = {
     commit_main: 'Review the uncommitted changes on the current branch, run relevant tests if needed, and create a clean git commit.',
     commit_worktree: 'Review our uncommitted changes in this worktree, run tests if relevant, and create a clean git commit.',
     resolve: 'Pull {base} into this worktree branch (git merge {base}), resolve any merge conflicts preserving both intents, run tests, and commit the resolution.',
+    task: 'When you finish, commit everything on this branch with a clear message (do not push, do not merge into {base}) and end with a short summary of what changed and how you checked it: the user reviews the diff before it is merged.',
     merged_one: 'Merged branch {branch} into {base}.',
     merged_many: 'Merged branches {branches} into {base}.',
     merged_none: 'Local commits on {base} are ready for verification.',
@@ -123,6 +124,7 @@ const CATALOG = {
     commit_main: 'Revise as mudanças não commitadas na branch atual, rode os testes relevantes se precisar e crie um commit git limpo.',
     commit_worktree: 'Revise as nossas mudanças não commitadas nesta worktree, rode os testes se fizer sentido e crie um commit git limpo.',
     resolve: 'Traga a {base} para a branch desta worktree (git merge {base}), resolva os conflitos de merge preservando as duas intenções, rode os testes e commite a resolução.',
+    task: 'Quando terminar, commite tudo nesta branch com uma mensagem clara (sem push e sem merge na {base}) e termine com um resumo curto do que mudou e de como você verificou: o usuário revisa o diff antes do merge.',
     merged_one: 'A branch {branch} foi mergeada na {base}.',
     merged_many: 'As branches {branches} foram mergeadas na {base}.',
     merged_none: 'Os commits locais na {base} estão prontos para verificação.',
@@ -161,6 +163,12 @@ function pick(locale) {
 export function buildCommitPrompt(scope = 'worktree', locale) {
   const loc = pick(locale);
   return wrap(loc, t(loc, scope === 'main' ? 'commit_main' : 'commit_worktree'));
+}
+
+// The request of a task (tasks.mjs), in the user's own words, with what the review needs after it
+export function buildTaskPrompt(text, base = 'main', locale) {
+  const loc = pick(locale);
+  return wrap(loc, `${text}\n\n${t(loc, 'task', { base })}`);
 }
 
 export function buildResolveConflictPrompt(base = 'main', locale) {

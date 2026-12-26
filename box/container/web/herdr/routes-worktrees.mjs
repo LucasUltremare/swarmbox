@@ -53,6 +53,20 @@ export async function mergeWorktreeByPath(wtPath, opts = {}, { hc, hub, worktree
   return handoff ? { ...resMerge, handoff } : resMerge;
 }
 
+/** Removes a worktree, its pins and its tab: POST /api/worktrees/remove and a discarded task (tasks.mjs). */
+export async function removeWorktreeByPath(wtPath, { force = false, tid = '' } = {}, { hc, hub, worktreeHub, runWt }) {
+  const r = await runWt(['remove', wtPath, ...(force ? ['--force'] : [])]);
+  const t = tid ? hc.terminals.get(tid) : null;
+  worktreeHub.purgePinsForWorktree(wtPath, (t && t.labels && t.labels['swarmbox.pin_id']) || '');
+  worktreeHub.forgetCachedWorktree(wtPath);
+  if (tid) await worktreeHub.closeTerminalCleanly(tid);
+  const repoRoot = (r && r.repo_root) || (t && t.labels && t.labels['swarmbox.repo']) || '';
+  if (repoRoot) await worktreeHub.refreshRepoStatus(repoRoot).catch(() => {});
+  worktreeHub.refreshPendingWorktrees();
+  hub.broadcast(hub.buildSnapshot({ type: 'snapshot' }));
+  return r;
+}
+
 export async function handleWorktreeRoutes(req, res, url, pathname, { hc, hub, worktreeHub, ptyBridge, runWt }) {
   if (pathname === '/api/worktrees' && req.method === 'GET') {
     try {
@@ -321,20 +335,9 @@ export async function handleWorktreeRoutes(req, res, url, pathname, { hc, hub, w
     const body = await readBody(req);
     const wtPath = String(body.path || '');
     if (!wtPath) { sendJson(res, 400, { error: 'bad_arg', message: 'path required' }); return true; }
-    const args = ['remove', wtPath];
-    if (body.force) args.push('--force');
     try {
-      const r = await runWt(args);
-      const tid = body.terminal ? String(body.terminal) : '';
-      const t = tid ? hc.terminals.get(tid) : null;
-      const pinId = (t && t.labels && t.labels['swarmbox.pin_id']) || '';
-      worktreeHub.purgePinsForWorktree(wtPath, pinId);
-      worktreeHub.forgetCachedWorktree(wtPath);
-      if (tid) await worktreeHub.closeTerminalCleanly(tid);
-      const repoRoot = (r && r.repo_root) || (t && t.labels && t.labels['swarmbox.repo']) || '';
-      if (repoRoot) await worktreeHub.refreshRepoStatus(repoRoot).catch(() => {});
-      worktreeHub.refreshPendingWorktrees();
-      hub.broadcast(hub.buildSnapshot({ type: 'snapshot' }));
+      const r = await removeWorktreeByPath(wtPath, { force: Boolean(body.force), tid: body.terminal ? String(body.terminal) : '' },
+        { hc, hub, worktreeHub, runWt });
       sendJson(res, 200, r);
     } catch (err) {
       sendJson(res, 409, worktreeErrorBody(err, 'remove_failed'));

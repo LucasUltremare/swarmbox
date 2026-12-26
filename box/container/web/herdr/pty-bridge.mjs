@@ -448,8 +448,10 @@ export function createPtyBridge({ hc, eventClients, writeActiveTab, sizeLog = ()
   // way to the button, and up to `draft_wait`, 60 s, with text in the input box). The click is the person, so it must
   // not wait. The text goes first and the Enter as its own write after a pause: text and Enter in one burst reach a TUI
   // as a paste and the Enter becomes a line break (docs/addons.md, "Typing into a tab": 50 ms was the smallest passing pause, 150 ms chosen).
-  async function typePrompt(termId, text) {
-    recordPrompt(termId, text, 'studio');
+  // paste: a text of several lines goes as one bracketed paste, so an agent takes no line of it for an Enter; `shown` is what the
+  // last-prompt bar keeps of it
+  async function typePrompt(termId, text, { paste = false, shown = text } = {}) {
+    recordPrompt(termId, shown, 'studio');
     const room = ptyRooms.get(termId);
     const live = room ? [room.owner, ...room.clients].find((c) => c && c.stream) : null;
     let own = null;
@@ -468,7 +470,7 @@ export function createPtyBridge({ hc, eventClients, writeActiveTab, sizeLog = ()
       return hc.call('terminal.send', { terminal: termId, text, force: true });
     }
     try {
-      stream.write(Buffer.from(text, 'utf8'));
+      stream.write(Buffer.from(paste ? `\x1b[200~${text}\x1b[201~` : text, 'utf8'));
       await new Promise((r) => setTimeout(r, PROMPT_ENTER_GAP_MS));
       stream.write(Buffer.from('\r'));
     } finally {

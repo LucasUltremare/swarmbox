@@ -13,6 +13,7 @@ they are in the git history.
 
 ## Guides: the Studio and everyday work
 
+- [tasks.md](tasks.md): every agent in one view, and requests that wait for your review.
 - [web-terminal.md](web-terminal.md): the Web Studio, the browser terminal of the box: keys, phone, language, logs.
 - [sidebar-order.md](sidebar-order.md): the agent list in your order: moving, folding, the Inbox, the last answer.
 - [last-prompt.md](last-prompt.md): the bar with the last prompt sent to an agent, and the way back to it in the history.

@@ -59,7 +59,8 @@ export function nextPastTitles(raw, oldTitle, newTitle) {
 const namesOnTheirWay = new Set();
 
 /** Shared deterministic tab/agent creation handler used by both POST /api/tabs and POST /m/v1/agents. */
-export async function createTabSession(body, { hc, hub, worktreeHub, runWt }) {
+// background: a tab nobody asked to look at (a task's): the active tab stays the user's
+export async function createTabSession(body, { hc, hub, worktreeHub, runWt, background = false }) {
   const preset = String(body.preset || 'shell');
   let cwd = typeof body.cwd === 'string' && body.cwd.startsWith('/') ? body.cwd : HOME;
   const worktreeChoice = String(body.worktree_choice || '').trim().toLowerCase(); // '' | 'new' | 'same'
@@ -178,7 +179,7 @@ export async function createTabSession(body, { hc, hub, worktreeHub, runWt }) {
     createdTerm = (created && created.terminal) || created;
     addr = createdTerm && createdTerm.address;
     if (addr) {
-      writeActiveTab(addr, { by: 'studio', reason: 'open' });
+      if (!background) writeActiveTab(addr, { by: 'studio', reason: 'open' });
       hc.terminals.set(addr, createdTerm);
     }
   } finally {

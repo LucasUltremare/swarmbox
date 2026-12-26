@@ -26,6 +26,7 @@ import { isMobilePath } from './studio-watching.mjs';
 import { handlePreviewsRoutes } from './previews-gallery.mjs';
 import { handleSystemRoutes } from './routes-system.mjs';
 import { handleTabAndPinRoutes } from './routes-tabs.mjs';
+import { handleTaskRoutes } from './routes-tasks.mjs';
 import { handleWorktreeRoutes } from './routes-worktrees.mjs';
 
 export {
@@ -76,6 +77,7 @@ export function createHttpHandler(ctx) {
       if (await handleBrowserRoutes(req, res, url, pathname)) return;
       if (await handlePreviewsRoutes(req, res, pathname, ctx)) return;
       if (await handleSystemRoutes(req, res, url, pathname, ctx)) return;
+      if (await handleTaskRoutes(req, res, url, pathname, ctx)) return;
       if (await handleTabAndPinRoutes(req, res, url, pathname, ctx)) return;
       if (await handleWorktreeRoutes(req, res, url, pathname, ctx)) return;
 

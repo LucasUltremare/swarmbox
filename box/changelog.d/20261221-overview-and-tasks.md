@@ -1,0 +1,2 @@
+- Added: the Web Studio has an Overview (Alt+O) with every agent as a card, its state, and Allow or Deny for the ones that wait on a permission.
+- Added: tasks. Write a request, leave it in the queue, and come back to a summary and a diff to approve, send back with changes, or discard; each runs in its own worktree.

@@ -132,6 +132,7 @@ export function createSessionHub({ hc, eventClients = new Set(), worktreeHub, pt
       prompts: promptStore ? promptStore.lastByTab(rawTerminals) : {},
       layout: layoutStore ? layoutStore.get() : null,
       replies: replyReader ? replyReader.replies(quietTabs) : {},
+      ...(options.tasks ? options.tasks() : {}),
       home: HOME,
     };
   }

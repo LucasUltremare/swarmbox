@@ -121,6 +121,10 @@ import { composerSender } from './app/composer-send.js';
 import { initPagePanel, resumePreview, openPanel, closePanel, togglePanel, panelEscape } from './app/page-panel.js';
 import { bindLinkClicks } from './app/link-router.js';
 import { initStudioDock } from './app/studio-dock.js';
+import {
+  initOverview, renderOverview, openOverview, toggleOverview, isOverviewOpen, overviewEscape, overviewOwnsKey, tabOpened as overviewTabOpened,
+  noteOverviewMessage,
+} from './app/overview.js';
 import { initBoxUpdate } from './app/box-update.js';
 import { initStorageNotice } from './app/storage-notice.js';
 import { followsActive } from './app/follow-tab.js';
@@ -146,6 +150,7 @@ const scheduleDocTitle = createDocTitle(
 );
 function renderTabs(force = false) {
   renderTabCards(force);
+  renderOverview();
   scheduleDocTitle();
 }
 
@@ -200,11 +205,14 @@ function runAltShortcut(sc) {
   if (state.settingsOpen) return;
   if (sc.action === 'panel') { togglePanel(sc.name); return; }
   if (sc.action === 'palette') { toggleCommandPalette(); return; }
+  // the Overview (app/overview.js): the key toggles it, the palette opens the view it names
+  if (sc.action === 'overview') { if (sc.view) openOverview(sc.view); else toggleOverview(); return; }
   if (sc.action === 'tab') {
     // the Nth tab as the sidebar shows them (its order is the user's: sidebar-order.js)
     const order = state.visualOrder.length ? state.visualOrder : state.terminals.map((x) => x.address);
     const addr = order[sc.idx];
     if (addr && state.terminals.some((x) => x.address === addr)) {
+      overviewTabOpened();
       exitSysopFocus();
       revealTab(addr); // its group opens if it was collapsed, its card opens if the user folded it
       if (state.activeId !== addr) connectPty(addr);
@@ -307,6 +315,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Esc in the Overview: back from a task's review, then closed (app/overview.js); the Sysop's composer and the sheets keep theirs
+  if (e.key === 'Escape' && isOverviewOpen() && overviewOwnsKey(e) && appEl.dataset.mobileSessions !== '1' && appEl.dataset.mobileSysop !== '1') {
+    e.preventDefault();
+    e.stopPropagation();
+    overviewEscape();
+    return;
+  }
+
   // Ctrl/Cmd+K: the command palette (app/palette.js), from anywhere but a terminal's Ctrl+K (the shell's kill-line)
   if (isPaletteKey(e)) {
     e.preventDefault();
@@ -329,7 +345,7 @@ window.addEventListener('keydown', (e) => {
 
   // Gentle focus-rescue on desktop: if focus slipped to document.body (e.g. clicked empty chrome),
   // rescue regular typing straight back into the terminal without losing the keystroke.
-  if (window.innerWidth > 860 && !inUiField && !e.metaKey && !e.altKey && document.activeElement === document.body) {
+  if (window.innerWidth > 860 && !inUiField && !e.metaKey && !e.altKey && document.activeElement === document.body && !isOverviewOpen()) {
     if (e.ctrlKey && (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'v')) return;
     if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace') {
       const sess = activeSession();
@@ -428,6 +444,8 @@ function connectEvents({ background = false } = {}) {
     if (msg && msg.type === 'pong') return;
     if (msg && msg.type === 'sysop_events') { onSysopEvents(msg); return; }
     if (msg && msg.type === 'open_url') { onOpenUrlEvent(msg.url); return; }
+    // the task queue (app/tasks.js): alone in a `tasks` message, and with every snapshot
+    if (noteOverviewMessage(msg, ws)) return;
     // A notice from the box (the outcome of a Commit & merge, worktree-ops.mjs)
     if (msg && msg.type === 'toast') { if (typeof msg.message === 'string') showTermToast(msg.message, msg.kind === 'error' ? 'error' : 'ok', 4200); return; }
     // swarmbox-open <file>: the file in the drawer of the Studio (the same viewer a click on a path opens)
@@ -542,7 +560,7 @@ async function spawnTab(preset, opts = {}) {
     return;
   }
   const addr = (data.terminal && data.terminal.address) || data.address;
-  if (addr) setTimeout(() => connectPty(addr), 100);
+  if (addr) setTimeout(() => { overviewTabOpened(); connectPty(addr); }, 100);
   if (data.worktree) {
     const dirty = Boolean(data.worktree.uncommitted_in_source);
     showTermToast(t(dirty ? 'chrome.isolated_worktree_dirty' : 'chrome.isolated_worktree', { branch: data.worktree.branch }), dirty ? 'warn' : 'ok', 5000);
@@ -895,7 +913,8 @@ registerActions({
   },
   connectEvents,
   probeConnection,
-  connectPty,
+  // a tab opened by the user closes the Overview over the terminal (app/overview.js)
+  connectPty: (address, opts = {}) => { overviewTabOpened(opts); return connectPty(address, opts); },
   ctxRepoForGroup,
   ctxSessionFor,
   ctxSessionWhy,
@@ -968,6 +987,7 @@ initCommandPalette({ runAltShortcut });
 initPagePanel();
 bindLinkClicks();
 initStudioDock({ closeSheet: () => setMobileSessions(false) });
+initOverview({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker: true }) });
 initVoice();
 initSettings();
 initBoxUpdate();

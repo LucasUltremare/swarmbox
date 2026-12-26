@@ -52,6 +52,9 @@ import { createPreviewsGallery } from './previews-gallery.mjs';
 import { handleBrowserUpgrade, setBrowserSizeLog } from './routes-browser.mjs';
 import { STUDIO_FRAME, WS_MAX_PAYLOAD } from './http-utils.mjs';
 import { applyToEnv } from './box-settings.mjs';
+import { createTabSession } from './routes-tabs.mjs';
+import { mergeWorktreeByPath, removeWorktreeByPath } from './routes-worktrees.mjs';
+import { createTasks } from './tasks.mjs';
 import { refuse, tailscaleGate } from './tailscale-access.mjs';
 
 // the settings chosen in the box over the host's (swarmbox-web run sources them already; a server started otherwise gets them here)
@@ -125,6 +128,7 @@ export function createGateway(options = {}) {
     buildSnapshot: (extra) => hub.buildSnapshot(extra),
     typePrompt: ptyBridge.typePrompt,
   });
+  let tasks = null; // set once the session hub exists
   // The mobile API /m/v1 (routes-mobile.mjs) is lazy-loaded only when injected (tests), enabled with a paired/revoked
   // device on disk, or when the first /m/v1/* HTTP request or WS upgrade arrives. Web Studio's watching.json lifecycle
   // runs independently via studioWatching until mobile loads and takes over.
@@ -202,6 +206,7 @@ export function createGateway(options = {}) {
       promptStore,
       layoutStore,
       replyReader,
+      tasks: () => (tasks ? tasks.snapshot() : {}),
       onBroadcast: () => mobile?.changed(),
       onPulse: (pulses) => emitPulses?.(pulses),
       watching: () => Boolean(mobile?.watching()),
@@ -241,11 +246,35 @@ export function createGateway(options = {}) {
     return loaded.handleMobileRoutes(req, res, url, pathname, { ...ctx, mobile: loaded.mobile });
   }
 
+  // its own reader: replies() forgets every tab that is not in the list it gets
+  const taskReplies = createReplyReader({ agentOf: (name) => getAgent(resolveAgent(name)) });
+  // The tasks (tasks.mjs, docs/tasks.md); options.tasksFile: '' keeps them in memory
+  tasks = createTasks({
+    hc,
+    runWt,
+    file: options.tasksFile !== undefined ? options.tasksFile : path.join(SB_STATE_DIR, 'tasks.json'),
+    broadcast: (payload) => hub.broadcast(payload),
+    replyOf: (t) => { const r = taskReplies.replies([{ ...t, agent: t.labels && t.labels['swarmbox.agent'] }])[t.address]; return (r && r.text) || ''; },
+    typePrompt: (tid, text, shown) => ptyBridge.typePrompt(tid, text, { paste: true, shown }),
+    createTab: async ({ agent, repo, title }) => {
+      const out = await createTabSession({ preset: 'agent', agent, cwd: repo, worktree_choice: 'new', title, resume: 'fresh' },
+        { hc, hub, worktreeHub, runWt, background: true });
+      if (out.status !== 201 || !out.body.worktree) throw new Error(out.body.message || 'the agent could not start in a worktree');
+      const wt = out.body.worktree;
+      return { terminal: out.body.terminal.address, worktree: wt.path, branch: wt.branch, base: wt.base, repo: wt.repo_root,
+        agent: (out.body.pin && out.body.pin.agent) || agent };
+    },
+    closeTab: (tid) => worktreeHub.closeTerminalCleanly(tid),
+    merge: (wt, t) => mergeWorktreeByPath(wt, { clean: true, tid: t ? t.address : '', terminal: t }, { hc, hub, worktreeHub, runWt }),
+    remove: (wt, t) => removeWorktreeByPath(wt, { force: true, tid: t ? t.address : '' }, { hc, hub, worktreeHub, runWt }),
+    ...(options.tasks || {}),
+  });
+
   // Web UI HTTP gateway (/api/*, /agents*, /view, static & vendor assets)
   const reservedPorts = [7681, ...(options.reservedPorts || [])];
   // The previews gallery (/previews, /api/previews: previews-gallery.mjs)
   const previewsGallery = options.previewsGallery || createPreviewsGallery({ registryFile: options.previewRegistry, reservedPorts });
-  const httpHandler = createHttpHandler({ hc, hub, worktreeHub, ptyBridge, runWt, previewsGallery, handleMobile });
+  const httpHandler = createHttpHandler({ hc, hub, worktreeHub, ptyBridge, runWt, previewsGallery, handleMobile, tasks });
   // Previews (<N>.localhost, <N>.<domain>, <name>.<domain>): a port of the box by its own name, checked before any route of the Studio
   const previews = options.previews || createPreviewProxy({ registryFile: options.previewRegistry, reservedPorts });
   const server = http.createServer((req, res) => {
@@ -348,6 +377,7 @@ export function createGateway(options = {}) {
 
   function shutdown() {
     stopped = true;
+    tasks.stop();
     studioWatching.stop();
     power.stop();
     if (mobile) mobile.stop();

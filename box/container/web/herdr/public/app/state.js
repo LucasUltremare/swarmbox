@@ -272,6 +272,11 @@ export const state = {
   replies: {},
   // the tabs in the order the sidebar shows them (addresses): Alt+1..9 and the top tabs follow it (renderTabs keeps it)
   visualOrder: [],
+  // the task queue (tasks.js): the tasks, newest first, as /ws/events sends them; null while the server sends none (it has no queue)
+  tasks: null,
+  tasksMax: 1,
+  // who is signed in when the Studio is reached through Tailscale or Cloudflare Access (GET /api/whoami), else null
+  whoami: null,
 };
 
 // Late-bound cross-domain callbacks wired by public/app.js so modules form a strict DAG with zero circular imports.

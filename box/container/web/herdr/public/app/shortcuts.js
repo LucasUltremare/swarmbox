@@ -33,6 +33,8 @@ export const SHORTCUTS = [
   { id: 'row_close', group: 'tabs', label: 'tabs.kbd_row_close', keys: [['Del']], match: [] },
   { id: 'sidebar', group: 'panels', label: 'settings.kbd_sidebar', hint: 'page.shortcuts_sidebar', keys: [['Alt', 'B']], shell: true,
     match: [{ code: ['KeyB'], key: ['b'], result: { action: 'sidebar' } }] },
+  { id: 'overview', group: 'panels', label: 'overview.kbd_overview', keys: [['Alt', 'O']],
+    match: [{ code: ['KeyO'], key: ['o'], result: { action: 'overview' } }] },
   { id: 'usage', group: 'panels', label: 'settings.kbd_usage', hint: 'page.shortcuts_usage', keys: [['Alt', 'U']],
     match: [{ code: ['KeyU'], key: ['u'], result: { action: 'panel', name: 'usage' } }] },
   { id: 'previews', group: 'panels', label: 'settings.kbd_previews', hint: 'page.shortcuts_previews', keys: [['Alt', 'P']],

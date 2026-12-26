@@ -40,7 +40,8 @@ what it opens is open, and Previews shows how many shared previews answer.
 
 Left Alt; on a Mac, Option, shown as ⌥. `Alt+1..9` a tab (in the order on screen), `Alt+J` the next agent that needs you or has a new
 answer, `Alt+W` wake every quiet agent of the list, `Alt+A` a new agent, `Alt+N` a new shell, `Alt+R` rename the tab, `Alt+K` the
-command palette; `Alt+B` the sidebar, `Alt+U` the usage, `Alt+P` the previews, `Alt+,` the settings, `Alt+H` the earlier prompts to the
+command palette; `Alt+O` the overview,
+`Alt+B` the sidebar, `Alt+U` the usage, `Alt+P` the previews, `Alt+,` the settings, `Alt+H` the earlier prompts to the
 agent of the tab; `Alt+S` the sysop panel, `Alt+Shift+S` the sysop in center focus, `Alt+M` the sysop's Now view, `Alt+G` type a goal;
 `Alt+T` the next theme, `Alt+=` / `Alt+-` / `Alt+0` the font size. The same keys work with any keyboard layout (the page matches the
 physical key). They come from one table (`public/app/shortcuts.js`): the cheat sheet in Settings › System lists them all, and the status

@@ -67,6 +67,15 @@
     </div>
 
     <div class="sidebar-body">
+      <!-- The Overview (app/overview.js): every agent as a card and the task queue, over the terminal; its badge counts what waits on the user -->
+      <button type="button" class="overview-cta" id="btn-overview" data-open-overview aria-pressed="false" title="Overview: every agent and the task queue (Alt+O)" data-i18n-title="overview.open_title">
+        <span class="new-agent-cta-left">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+          <span data-i18n="overview.title">Overview</span>
+          <span class="overview-cta-badge hidden" data-overview-waiting aria-hidden="true"></span>
+        </span>
+        <kbd class="new-agent-cta-kbd" data-shortcut="overview">Alt+O</kbd>
+      </button>
       <button type="button" class="new-agent-cta" id="btn-new-agent" title="New agent in any project (Alt+A)" data-i18n-title="page.new_agent_any_title" aria-label="New agent" data-i18n-aria-label="page.new_agent">
         <span class="new-agent-cta-left">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
@@ -113,6 +122,12 @@
     </div>
 
     <div class="sidebar-foot">
+      <!-- Who is signed in, when the Studio is reached through Tailscale or Cloudflare Access (GET /api/whoami, app/overview.js) -->
+      <div class="whoami hidden" id="whoami" role="note">
+        <span class="whoami-mark" id="whoami-mark" aria-hidden="true"></span>
+        <span class="whoami-name" id="whoami-name"></span>
+        <span class="whoami-via" id="whoami-via"></span>
+      </div>
       <nav class="studio-dock studio-dock-side" aria-label="Studio" data-i18n-aria-label="page.dock">
         <a class="dock-btn" data-panel="browser" href="/browser" target="_blank" rel="noopener" title="Browser" data-i18n-title="page.browser_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="dock-label" data-i18n="page.browser_panel">Browser</span></a>
         <a class="dock-btn" data-panel="previews" id="btn-previews" href="/previews" target="_blank" rel="noopener" title="Previews (Alt+P)" data-i18n-title="page.previews_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg><span class="dock-label" data-i18n="page.previews">Previews</span><span class="dock-badge hidden" data-previews-up></span></a>
@@ -180,6 +195,24 @@
         </button>
       </div>
     </header>
+    <!-- The Overview (app/overview.js, app/tasks.js): the agents as cards and the task queue. It is laid over the last-prompt bar and
+         the terminal from this zero-height anchor (its height is measured), so the terminal under it keeps its size -->
+    <div class="ov-anchor" id="overview-anchor">
+      <section class="overview" id="overview" aria-labelledby="ov-title" hidden>
+        <header class="ov-head">
+          <h2 class="sr-only" id="ov-title" data-i18n="overview.title">Overview</h2>
+          <div class="ov-tabs" role="tablist" aria-labelledby="ov-title">
+            <button type="button" class="ov-tab is-on" id="ov-tab-agents" role="tab" aria-selected="true" aria-controls="ov-agents"><span data-i18n="overview.tab_agents">Agents</span><span class="ov-tab-count hidden" id="ov-count-agents"></span></button>
+            <button type="button" class="ov-tab" id="ov-tab-tasks" role="tab" aria-selected="false" aria-controls="ov-tasks" tabindex="-1" hidden><span data-i18n="overview.tab_tasks">Tasks</span><span class="ov-tab-count ov-tab-count-wait hidden" id="ov-count-tasks"></span></button>
+          </div>
+          <button type="button" class="esc-close" id="btn-overview-close" title="Close the overview (Esc)" data-i18n-title="overview.close_title" aria-label="Close the overview" data-i18n-aria-label="overview.close"><span class="esc-close-key">Esc</span><span class="esc-close-x" aria-hidden="true">×</span></button>
+        </header>
+        <div class="ov-body" id="ov-agents" role="tabpanel" aria-labelledby="ov-tab-agents"></div>
+        <div class="ov-body" id="ov-tasks" role="tabpanel" aria-labelledby="ov-tab-tasks" hidden></div>
+        <div class="sr-only" id="ov-live" role="status" aria-live="polite" aria-atomic="true"></div>
+      </section>
+    </div>
+
     <!-- The last prompt sent to the active agent, with the way back to it in the terminal (ask-bar.js, docs/last-prompt.md) -->
     <div class="ask-bar" id="ask-bar" role="region" aria-label="Last prompt" data-i18n-aria-label="terminal.prompt_bar" data-blank="1" aria-hidden="true" inert>
       <div class="ask-row">
@@ -242,6 +275,7 @@
     <!-- Slim Bottom Status Bar (Desktop) -->
     <footer class="stage-statusbar desktop-only" id="stage-statusbar">
       <nav class="studio-dock studio-dock-status" aria-label="Studio" data-i18n-aria-label="page.dock">
+        <button type="button" class="dock-btn" data-open-overview aria-pressed="false" title="Overview: every agent and the task queue (Alt+O)" data-i18n-title="overview.open_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg><span class="dock-label" data-i18n="overview.title">Overview</span><span class="dock-badge hidden" data-overview-waiting aria-hidden="true"></span></button>
         <a class="dock-btn" data-panel="browser" href="/browser" target="_blank" rel="noopener" title="Browser" data-i18n-title="page.browser_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="dock-label" data-i18n="page.browser_panel">Browser</span></a>
         <a class="dock-btn" data-panel="previews" href="/previews" target="_blank" rel="noopener" title="Previews (Alt+P)" data-i18n-title="page.previews_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg><span class="dock-label" data-i18n="page.previews">Previews</span><span class="dock-badge hidden" data-previews-up></span></a>
         <a class="dock-btn" data-panel="usage" href="/usage" target="_blank" rel="noopener" title="Usage (Alt+U)" data-i18n-title="page.usage_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg><span class="dock-label" data-i18n="page.usage_panel">Usage</span></a>
@@ -344,6 +378,7 @@
     <div class="sessions-sheet-body" id="sessions-sheet-body"></div>
     <div class="sessions-drawer-foot">
       <nav class="studio-dock studio-dock-sheet" aria-label="Studio" data-i18n-aria-label="page.dock">
+          <button type="button" class="dock-btn" data-open-overview aria-pressed="false" title="Overview: every agent and the task queue (Alt+O)" data-i18n-title="overview.open_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg><span class="dock-label" data-i18n="overview.title">Overview</span><span class="dock-badge hidden" data-overview-waiting aria-hidden="true"></span></button>
       <a class="dock-btn" data-panel="browser" href="/browser" target="_blank" rel="noopener" title="Browser" data-i18n-title="page.browser_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="dock-label" data-i18n="page.browser_panel">Browser</span></a>
       <a class="dock-btn" data-panel="previews" href="/previews" target="_blank" rel="noopener" title="Previews (Alt+P)" data-i18n-title="page.previews_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg><span class="dock-label" data-i18n="page.previews">Previews</span><span class="dock-badge hidden" data-previews-up></span></a>
       <a class="dock-btn" data-panel="usage" href="/usage" target="_blank" rel="noopener" title="Usage (Alt+U)" data-i18n-title="page.usage_dock_title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg><span class="dock-label" data-i18n="page.usage_panel">Usage</span></a>
