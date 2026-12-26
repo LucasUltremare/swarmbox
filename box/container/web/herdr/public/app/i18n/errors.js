@@ -26,6 +26,8 @@ export const UNWORDED = {
   bad_layout: 'the Studio sends only the moves and folds it builds itself (PATCH /api/layout)',
   no_setting: 'Settings > Browser always sends one setting',
   bad_prompt: 'only the sysop records a prompt it typed (POST /api/tabs/<t>/prompts), from the box, never a page',
+  // tailscale-access.mjs: a Tailscale user the box is not shared with gets a page of its own (403), so the Studio never loads for them
+  not_allowed: 'the answer to a Tailscale user the box is not shared with: the Studio is not served to them, so no script of it reads this',
 };
 
 export default {

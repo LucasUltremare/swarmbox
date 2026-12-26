@@ -4059,6 +4059,117 @@ cmd_url() {
     return 0
 }
 
+# remote tailscale [--allow EMAIL]... [--https-port N] | --status | --off: the Web Studio at https://<this machine>.<tailnet>.ts.net, for the
+# devices of the tailnet only (never Funnel). The sign-in is Tailscale's: `tailscale serve` tells the box who is calling, and the box lets in
+# the logins of <state>/tailscale-access.json, written here: the owner of this machine and each --allow (docs/tailscale.md).
+remote_tailscale() {
+    command -v python3 > /dev/null 2>&1 || die 3 "python3 is needed for 'swarmbox remote' and was not found."
+    init_paths
+    cfg_prepare
+    resolve_valid WEB_PORT
+    t_port=$R_VAL
+    resolve_valid WORKSPACE
+    [ -d "$R_VAL" ] || die 4 "the workspace $R_VAL does not exist yet: start the box first (swarmbox up)."
+    python3 -I - "$t_port" "$R_VAL/.local/state/swarmbox" "$@" << 'PY'
+import argparse, json, os, shutil, subprocess, sys, tempfile
+
+APP = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+port, state = sys.argv[1:3]
+ap = argparse.ArgumentParser(prog="swarmbox remote tailscale", description="Open the Web Studio to your own tailnet over HTTPS. "
+                             "There is no password: Tailscale says who is calling, and only you and each --allow get in.")
+ap.add_argument("--allow", metavar="EMAIL", action="append", default=[], help="let this Tailscale login in too (repeat for more)")
+ap.add_argument("--https-port", type=int, choices=(443, 8443, 10000), default=443, help="the HTTPS port on the tailnet (default 443)")
+ap.add_argument("--status", action="store_true", help="show the address and who may open it; change nothing")
+ap.add_argument("--off", action="store_true", help="stop serving it")
+a = ap.parse_args(sys.argv[3:])
+access = os.path.join(state, "tailscale-access.json")
+target = "http://127.0.0.1:" + port
+
+
+def fail(code, msg):
+    print("swarmbox: " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+ts = os.environ.get("SWARMBOX_TEST_TAILSCALE_BIN") or shutil.which("tailscale") or (APP if os.path.exists(APP) else "")
+if not ts:
+    fail(3, "Tailscale was not found: install it and sign in (https://tailscale.com/download)")
+
+
+def run(*args):
+    try:
+        return subprocess.run([ts, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        # `serve` waits for an answer in the browser when HTTPS is off in the tailnet
+        out = getattr(e, "stdout", None) or b""
+        fail(1, "tailscale %s did not finish. %s" % (args[0], out.decode(errors="replace") if isinstance(out, bytes) else out))
+
+
+def data(*args):
+    r = run(*args)
+    try:
+        return json.loads(r.stdout or "{}") or {}
+    except ValueError:
+        fail(1, "tailscale %s: %s" % (" ".join(args), (r.stderr or r.stdout).strip()[:300]))
+
+
+st = data("status", "--json")
+if st.get("BackendState") != "Running":
+    fail(1, "Tailscale is not connected (%s): sign in to it first" % (st.get("BackendState") or "unknown"))
+me = st.get("Self") or {}
+host = (me.get("DNSName") or "").rstrip(".")
+if not host:
+    fail(1, "this machine has no name in the tailnet: turn MagicDNS on (https://login.tailscale.com/admin/dns)")
+site = "%s:%d" % (host, a.https_port)
+url = "https://" + (host if a.https_port == 443 else site)
+serve = data("serve", "status", "--json")
+root = (((serve.get("Web") or {}).get(site) or {}).get("Handlers") or {}).get("/") or {}
+ours = root.get("Proxy") == target
+public = bool((serve.get("AllowFunnel") or {}).get(site))
+try:
+    with open(access) as f:
+        allowed = [str(x) for x in json.load(f).get("allow", [])]
+except (OSError, ValueError, AttributeError):
+    allowed = []
+
+if a.status:
+    print("%s\nallowed: %s" % (url, ", ".join(allowed) or "nobody") if ours else "off: swarmbox remote tailscale turns it on")
+    if ours and public:
+        print("WARNING: Funnel makes this address public: tailscale funnel --https=%d off" % a.https_port)
+    sys.exit(0)
+if a.off:
+    if ours:
+        r = run("serve", "--https=%d" % a.https_port, "off")
+        if r.returncode != 0:
+            fail(1, "tailscale serve: " + (r.stderr or r.stdout).strip()[:500])
+    if os.path.exists(access):
+        os.unlink(access)
+    print("off" if ours else "it was not on")
+    sys.exit(0)
+if root and not ours:
+    fail(1, "%s already serves something else (%s): pass another --https-port" % (url, root.get("Proxy") or root.get("Path") or "a page"))
+if public:
+    fail(1, "Funnel makes %s public on the internet: turn it off first (tailscale funnel --https=%d off)" % (url, a.https_port))
+owner = ((st.get("User") or {}).get(str(me.get("UserID"))) or {}).get("LoginName") or ""
+if me.get("Tags"):
+    owner = ""      # a tagged machine belongs to nobody
+allow = list(dict.fromkeys(x.strip().lower() for x in [owner, *a.allow] if x.strip()))
+if not allow:
+    fail(2, "this machine has no owner in the tailnet (it is tagged): say who may open it with --allow EMAIL")
+# who may come in is written before the door opens
+os.makedirs(state, exist_ok=True)
+fd, tmp = tempfile.mkstemp(dir=state, prefix=".tailscale-access.")
+with os.fdopen(fd, "w") as f:
+    json.dump({"schema": 1, "host": host, "allow": allow}, f)
+os.replace(tmp, access)
+r = run("serve", "--bg", "--https=%d" % a.https_port, target)
+if r.returncode != 0:
+    fail(1, "tailscale serve: " + (r.stderr or r.stdout).strip()[:500])
+print("%s\nallowed: %s" % (url, ", ".join(allow)))
+print("Open it on any device signed in to Tailscale as one of them. To stop: swarmbox remote tailscale --off")
+PY
+}
+
 # remote setup|status|off|token [options]: runs cloudflare-setup.py of the support folder. setup is its `apply`, off is its `remove`. The user's options come last,
 # so they win over the two defaults added here (--name from SWARMBOX_NAME, --port from WEB_PORT). XDG_CONFIG_HOME is set to
 # the folder CFG_ROOT lives in, so the script's cloudflare.json is the file `url` reads. No secret travels on argv: the API token
@@ -4066,10 +4177,11 @@ cmd_url() {
 # SWARMBOX_CLOUDFLARE_TUNNEL_TOKEN is removed from the script's environment.
 CF_TOKENS_PAGE='https://dash.cloudflare.com/?to=/:account/api-tokens'
 cmd_remote() {
-    [ $# -ge 1 ] || usage "missing command (setup, status, off or token)"
+    [ $# -ge 1 ] || usage "missing command (setup, status, off, token or tailscale)"
     r_sub=$1
     shift
     case $r_sub in
+        tailscale) remote_tailscale "$@"; exit $? ;;
         setup) r_cmd=apply ;;
         status) r_cmd=status ;;
         off) r_cmd=remove ;;
@@ -4797,7 +4909,7 @@ sub_help() {
         doctor) sh_u='doctor [--no-color]' ;;
         power) sh_u='power state|prepare|abort|resumed [--json] [--mode M] [--min-sleep D] | hold DURATION [REASON] | holds | waits | release ID|--all | log' ;;
         update) sh_u='update [--to TAG | --latest] | update --local' ;;
-        remote) sh_u='remote setup|status|off|token [options]   (swarmbox remote setup --help lists the options)' ;;
+        remote) sh_u='remote setup|status|off|token|tailscale [options]   (swarmbox remote setup --help lists the options)' ;;
         setup) sh_u='setup --image REF [--default AGENT] [--with LIST] [--no-start]'; sh_d='what the installers run after they write this command (not for people)' ;;
         *) sh_u=$1 ;;
     esac

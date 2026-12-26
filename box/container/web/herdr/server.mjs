@@ -52,6 +52,7 @@ import { createPreviewsGallery } from './previews-gallery.mjs';
 import { handleBrowserUpgrade, setBrowserSizeLog } from './routes-browser.mjs';
 import { STUDIO_FRAME, WS_MAX_PAYLOAD } from './http-utils.mjs';
 import { applyToEnv } from './box-settings.mjs';
+import { refuse, tailscaleGate } from './tailscale-access.mjs';
 
 // the settings chosen in the box over the host's (swarmbox-web run sources them already; a server started otherwise gets them here)
 try { applyToEnv(process.env); } catch (_) {}
@@ -248,6 +249,9 @@ export function createGateway(options = {}) {
   // Previews (<N>.localhost, <N>.<domain>, <name>.<domain>): a port of the box by its own name, checked before any route of the Studio
   const previews = options.previews || createPreviewProxy({ registryFile: options.previewRegistry, reservedPorts });
   const server = http.createServer((req, res) => {
+    // Who came through Tailscale, before anything answers, a preview too (tailscale-access.mjs)
+    const ts = tailscaleGate(req, options.tailscaleFile);
+    if (!ts.ok) return refuse(req, res, ts.login);
     const m = previews.match(req);
     if (m) {
       power.traffic();
@@ -273,6 +277,11 @@ export function createGateway(options = {}) {
   if (wsPingTimer.unref) wsPingTimer.unref();
 
   server.on('upgrade', (req, socket, head) => {
+    if (!tailscaleGate(req, options.tailscaleFile).ok) {
+      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
+    }
     // A preview is chosen by its name first, as for HTTP: its own /m/... paths are its app's, never the mobile side's.
     const pm = previews.match(req);
     if (!pm && isMobilePath(req.url)) {

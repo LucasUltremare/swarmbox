@@ -1,0 +1,1 @@
+- Added: `swarmbox remote tailscale` opens the Web Studio to your other devices over HTTPS, signed in by Tailscale with no password, for you and the people you allow.
