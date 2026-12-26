@@ -171,7 +171,7 @@ managers can read: the `uses:` lines of the workflows and a literal `FROM` line.
 | `NODE_VERSION` | by hand | the base image is `FROM node:${NODE_VERSION}-slim`, which Dependabot does not read; change the `ARG` (and `ARG NODE_VERSION` in the test) and rebuild |
 | `node:${NODE_VERSION}-slim` | by hand | the same line as `NODE_VERSION` (a FROM built from an ARG is not read by Dependabot) |
 | `STARSHIP_VERSION` | by hand | change the `ARG`; the build checks the release's `.sha256` file |
-| `GITLEAKS_VERSION` | by hand | change the `ARG` and both `GITLEAKS_SHA256_*`, from the release's `checksums.txt` |
+| `GITLEAKS_VERSION` | by hand | change the `ARG` and both `GITLEAKS_SHA256_*`, from the release's `checksums.txt`; `dev/local/Dockerfile` has the same pins |
 | `UV_VERSION` | by hand | change the `ARG` |
 | `CHROME_DEVTOOLS_MCP_VERSION` | by hand | change the `ARG` and check its Node range against the base image |
 | `cloudflared image` | by hand | change the default in `container/host/swarmbox-host` AND `cloudflare-setup.py` together (the tests compare them) |
