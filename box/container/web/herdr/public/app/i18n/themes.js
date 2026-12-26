@@ -2,7 +2,9 @@
 // (tests/fast/test_ui_i18n.py); en-US is the fallback of a missing key.
 export default {
   'en-US': {
+    compact: 'Compact',
   },
   'pt-BR': {
+    compact: 'Compacto',
   },
 };

@@ -121,6 +121,7 @@ import { composerSender } from './app/composer-send.js';
 import { initPagePanel, resumePreview, openPanel, closePanel, togglePanel, panelEscape } from './app/page-panel.js';
 import { bindLinkClicks } from './app/link-router.js';
 import { initStudioDock } from './app/studio-dock.js';
+import { initWelcome } from './app/welcome.js';
 import {
   initOverview, renderOverview, openOverview, toggleOverview, isOverviewOpen, overviewEscape, overviewOwnsKey, tabOpened as overviewTabOpened,
   noteOverviewMessage,
@@ -988,6 +989,7 @@ initPagePanel();
 bindLinkClicks();
 initStudioDock({ closeSheet: () => setMobileSessions(false) });
 initOverview({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker: true }) });
+initWelcome({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker: true }) });
 initVoice();
 initSettings();
 initBoxUpdate();

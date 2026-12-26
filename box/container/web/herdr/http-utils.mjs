@@ -168,6 +168,7 @@ export const MIME = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
 };
 
 export function checkSameOrigin(req) {

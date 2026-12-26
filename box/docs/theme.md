@@ -4,11 +4,26 @@ One look for what SwarmBox draws outside the Web Studio's own theme: near-black,
 
 ## The Web Studio's themes
 
-The Web Studio and the cockpit come with eight themes, five dark and three light: **Catppuccin** (the default, `DEFAULT_THEME`),
-**Purple Glow**, **Tokyo Night**, **Nord**, **Rosé Pine**, **Catppuccin Latte**, **Rosé Pine Dawn** and **Tokyo Night Day**. Pick one in
+The Web Studio and the cockpit come with nine themes, six dark and three light: **Catppuccin** (the default, `DEFAULT_THEME`),
+**Purple Glow**, **Tokyo Night**, **Nord**, **Rosé Pine**, **Compact**, **Catppuccin Latte**, **Rosé Pine Dawn** and **Tokyo Night Day**. Pick one in
 Settings › Appearance or with `Alt+T`; the choice is kept in the browser and in `~/.config/swarmbox/herdr-web-theme`, so the cockpit
 follows it. Each theme carries the colors of the page and the 16 colors, cursor and selection of the browser terminal. Purple Glow is the
 palette below.
+
+### Compact
+
+Compact is the one theme that also changes the layout, and only in the Web Studio (in the cockpit it is a palette like the others). Every
+rule of it in `public/app.css` is under `:root[data-theme="compact"]`, and the markup it adds carries the class `compact-only`, hidden in
+every other theme, so the other eight look as they did:
+
+- the sidebar is a column of thin rows: Quick actions (the command palette), Overview, New agent, then Browser, Previews and Usage, which
+  leave the dock at its foot; Settings stays there as one row, and the dot that says a newer SwarmBox is out or the disk is filling up is a
+  badge on its gear;
+- an agent is still a card in its own color, a third of the height: a colored edge, its icon, its name and its state on one line; the
+  active one opens to show its last line;
+- with no tab open, the stage is a welcome: the logo, a box that puts a request in the task queue of a project (`tasks.md`), and three
+  ways to start;
+- the logo is the horizontal one of the brand kit (`public/brand/`) and the interface font is Inter, which the box serves itself.
 
 ## The palette: Purple Glow
 

@@ -10860,3 +10860,359 @@ body.is-dragging-list, body.is-dragging-list * { cursor: grabbing !important; }
   .ov-ln { min-width: 30px; padding: 0 5px; }
 }
 /* ==== end of the Overview ========================================================================================================= */
+/* ==== The Compact theme (app/themes.js `compact`) =====================================================================================
+   The one theme that changes more than colours: the sidebar's agents become small cards (a coloured edge, the face, the name; the open one with
+   its details), with a Quick actions row and the panels as nav rows, and the empty stage becomes a welcome (index.html #stage-welcome,
+   app/welcome.js). Everything is under :root[data-theme="compact"]; the markup it adds is .compact-only and hidden in every other theme. */
+:root:not([data-theme="compact"]) .compact-only { display: none !important; }
+.stage-welcome { display: none; }
+
+:root[data-theme="compact"] .sidebar { background: var(--surface); }
+:root[data-theme="compact"] .sidebar-body { padding: 10px 8px 10px; gap: 2px; }
+
+/* the nav rows: Quick actions, Overview, New agent, the panels */
+:root[data-theme="compact"] .sidebar .quick-actions,
+:root[data-theme="compact"] .sidebar .overview-cta,
+:root[data-theme="compact"] .sidebar .new-agent-cta,
+:root[data-theme="compact"] .side-nav-row {
+  appearance: none;
+  flex-shrink: 0;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 450;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+:root[data-theme="compact"] .side-nav { display: flex; flex-direction: column; gap: 2px; }
+:root[data-theme="compact"] .side-nav-row { justify-content: flex-start; position: relative; }
+:root[data-theme="compact"] .side-nav-row .dock-badge { position: static; margin-left: auto; box-shadow: none; }
+:root[data-theme="compact"] .sidebar .new-agent-cta-left { gap: 10px; min-width: 0; }
+:root[data-theme="compact"] .sidebar .new-agent-cta-left svg,
+:root[data-theme="compact"] .side-nav-row svg { width: 15px; height: 15px; color: var(--text-muted); stroke-width: 1.5; flex-shrink: 0; }
+:root[data-theme="compact"] .sidebar .new-agent-cta-kbd { font-family: var(--sans); font-size: 11px; color: var(--text-dim); opacity: 0; transition: opacity var(--dur) ease; }
+:root[data-theme="compact"] .sidebar .quick-actions {
+  margin-bottom: 6px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-muted);
+}
+:root[data-theme="compact"] .sidebar .quick-actions .new-agent-cta-kbd { opacity: 1; }
+:root[data-theme="compact"] .sidebar .quick-actions:focus-visible,
+:root[data-theme="compact"] .sidebar .overview-cta:focus-visible,
+:root[data-theme="compact"] .sidebar .new-agent-cta:focus-visible,
+:root[data-theme="compact"] .side-nav-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:root[data-theme="compact"] .sidebar .overview-cta[aria-pressed="true"],
+:root[data-theme="compact"] .side-nav-row.active { background: var(--band); }
+:root[data-theme="compact"] .sidebar .overview-cta-badge { margin-left: 2px; }
+@media (hover: hover) {
+  :root[data-theme="compact"] .sidebar .quick-actions:hover,
+  :root[data-theme="compact"] .sidebar .overview-cta:hover,
+  :root[data-theme="compact"] .sidebar .new-agent-cta:hover,
+  :root[data-theme="compact"] .side-nav-row:hover { background: var(--surface-hover); border: 0; box-shadow: none; color: var(--text); }
+  :root[data-theme="compact"] .sidebar .quick-actions:hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
+  :root[data-theme="compact"] .sidebar .overview-cta:hover .new-agent-cta-kbd,
+  :root[data-theme="compact"] .sidebar .new-agent-cta:hover .new-agent-cta-kbd { opacity: 1; }
+  :root[data-theme="compact"] .sidebar .new-agent-cta:hover .new-agent-cta-left svg { color: var(--text); }
+}
+
+/* the sections: a quiet word over each list, no rules between them */
+:root[data-theme="compact"] .sidebar .sidebar-section,
+:root[data-theme="compact"] .side-empty-sec { padding-top: 0; border-top: 0; margin-top: 16px; }
+:root[data-theme="compact"] .sidebar .section-label,
+:root[data-theme="compact"] .sidebar .tide-bar { padding: 0 2px 0 8px; margin-bottom: 4px; min-height: 26px; }
+:root[data-theme="compact"] .sidebar .section-label,
+:root[data-theme="compact"] .sidebar .tide-bar-label { font-family: var(--sans); font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-dim); }
+:root[data-theme="compact"] .sidebar .section-ico { display: none; }
+:root[data-theme="compact"] .sidebar .count-pill { font-size: 11px; opacity: 0.8; }
+:root[data-theme="compact"] .sidebar .tide-seg { border: 0; padding: 0; opacity: 0.55; transition: opacity var(--dur) ease; }
+:root[data-theme="compact"] .sidebar .tide-bar:hover .tide-seg,
+:root[data-theme="compact"] .sidebar .tide-bar:focus-within .tide-seg { opacity: 1; }
+:root[data-theme="compact"] .sidebar .tide-seg button { font-family: var(--sans); }
+:root[data-theme="compact"] .side-empty-sec { display: none; }
+:root[data-theme="compact"] .sidebar-body:has(#sidebar-agents-section.is-empty) .side-empty-sec { display: block; }
+:root[data-theme="compact"] .side-empty { display: none; margin: 0; padding: 5px 8px; font-size: 13px; color: var(--text-dim); }
+:root[data-theme="compact"] .side-empty-sec .side-empty,
+:root[data-theme="compact"] #sidebar-tabs:empty + .side-empty { display: block; }
+:root[data-theme="compact"] .sidebar .sidebar-agents.is-empty { order: 1; }
+
+/* the inbox: one more row */
+:root[data-theme="compact"] .sidebar .attn-strip { margin: 0 0 6px; }
+:root[data-theme="compact"] .sidebar .attn-bar { border: 0; background: transparent; border-radius: 8px; min-height: 32px; }
+:root[data-theme="compact"] .sidebar .attn-strip:not([data-empty]) .attn-bar { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+:root[data-theme="compact"] .sidebar .attn-title { font-family: var(--sans); font-size: 13.5px; font-weight: 450; }
+:root[data-theme="compact"] .sidebar .attn-none { font-family: var(--sans); font-size: 11.5px; }
+
+/* a repository: its name as a small header, its agents as rows */
+:root[data-theme="compact"] .sidebar .repo-group { gap: 2px; }
+:root[data-theme="compact"] .sidebar .repo-group + .repo-group { margin-top: 10px; }
+:root[data-theme="compact"] .sidebar .repo-group-head { min-height: 28px; padding-right: 2px; }
+:root[data-theme="compact"] .sidebar .repo-group-title { font-family: var(--sans); font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-theme="compact"] .sidebar .repo-group-cards { gap: 1px; }
+
+/* an agent: still a card in its own colour (--ac-* come from the agent, as in every theme), a third of the height: a coloured edge,
+   its face small, its name and state on one line; the open one also shows its next step and its branch */
+:root[data-theme="compact"] .sidebar .repo-group-cards { gap: 5px; }
+:root[data-theme="compact"] .sidebar .agent-card,
+:root[data-theme="compact"] .sidebar .agent-card:not(.active):not(.is-parked) {
+  border: 1px solid var(--ac-border, var(--border-strong));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ac-accent, var(--accent)) 7%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--ac-accent, var(--accent));
+  transition: background var(--dur) ease, border-color var(--dur) ease, box-shadow var(--dur) ease;
+}
+:root[data-theme="compact"] .sidebar .agent-card.is-parked { opacity: 0.8; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ac-accent, var(--accent)) 45%, transparent); }
+:root[data-theme="compact"] .sidebar .agent-card.active {
+  border-color: var(--ac-accent, var(--accent));
+  background: color-mix(in srgb, var(--ac-accent, var(--accent)) 16%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--ac-accent, var(--accent)), 0 0 0 1px color-mix(in srgb, var(--ac-accent, var(--accent)) 35%, transparent), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+:root[data-theme="compact"] .sidebar .agent-card[data-axis="blocked"] { box-shadow: inset 3px 0 0 var(--amber); }
+:root[data-theme="compact"] .sidebar .agent-card[data-axis="error"] { box-shadow: inset 3px 0 0 var(--red); }
+@media (hover: hover) {
+  :root[data-theme="compact"] .sidebar .agent-card:not(.active):hover {
+    border-color: var(--ac-strong, var(--border-strong));
+    background: color-mix(in srgb, var(--ac-accent, var(--accent)) 12%, var(--surface));
+  }
+}
+:root[data-theme="compact"] .sidebar .agent-card-main { padding: 0 6px 0 10px; gap: 9px; min-height: 38px; align-items: flex-start; }
+:root[data-theme="compact"] .sidebar .pixel-stage,
+:root[data-theme="compact"] .sidebar .agent-card:not(.is-parked) .pixel-stage {
+  width: 26px;
+  height: 26px;
+  margin-top: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--ac-border, var(--border));
+  background: var(--ac-scene, var(--bg));
+}
+:root[data-theme="compact"] .sidebar .agent-card.active .pixel-stage { border-color: var(--ac-accent, var(--accent)); }
+:root[data-theme="compact"] .sidebar .pixel-zz { display: none; }
+:root[data-theme="compact"] .sidebar .pixel-stage svg { width: 20px; height: 20px; }
+:root[data-theme="compact"] .sidebar .agent-card-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; align-items: center; }
+:root[data-theme="compact"] .sidebar .agent-card-name { grid-area: 1 / 1; min-height: 38px; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--text); }
+:root[data-theme="compact"] .sidebar .agent-card-top { grid-area: 1 / 2; gap: 4px; }
+:root[data-theme="compact"] .sidebar .agent-card-line { grid-area: 2 / 1 / 3 / 3; display: none; padding-bottom: 7px; margin-top: -5px; }
+:root[data-theme="compact"] .sidebar .agent-card.active .agent-card-line,
+:root[data-theme="compact"] .sidebar .agent-card[data-axis="blocked"] .agent-card-line { display: grid; }
+:root[data-theme="compact"] .sidebar .agent-card-msg,
+:root[data-theme="compact"] .sidebar .agent-card-step { font-size: 10.5px; }
+:root[data-theme="compact"] .sidebar .agent-card-right { min-width: 0; height: 20px; }
+:root[data-theme="compact"] .sidebar .agent-card-idx { display: none; }
+:root[data-theme="compact"] .sidebar .agent-card-top-acts { position: static; transform: none; display: none; }
+:root[data-theme="compact"] .sidebar .agent-card:focus-within .agent-card-top-acts,
+:root[data-theme="compact"] .sidebar .agent-card.is-close-armed .agent-card-top-acts,
+:root[data-theme="compact"] .sidebar .agent-card[data-menu-open="1"] .agent-card-top-acts { display: inline-flex; }
+@media (hover: hover) {
+  :root[data-theme="compact"] .sidebar .agent-card:hover .agent-card-top-acts { display: inline-flex; }
+  :root[data-theme="compact"] .sidebar .agent-card:hover .agent-state-pill { display: none; }
+}
+:root[data-theme="compact"] .sidebar .agent-card:focus-within .agent-state-pill,
+:root[data-theme="compact"] .sidebar .agent-card[data-menu-open="1"] .agent-state-pill { display: none; }
+:root[data-theme="compact"] .sidebar .agent-card-foot { display: none; padding: 3px 8px 4px 12px; }
+:root[data-theme="compact"] .sidebar .agent-card.active .agent-card-foot,
+:root[data-theme="compact"] .sidebar .agent-card[data-menu-open="1"] .agent-card-foot { display: flex; }
+:root[data-theme="compact"] .sidebar .agent-card.is-folded .agent-card-line,
+:root[data-theme="compact"] .sidebar .agent-card.is-folded .agent-card-foot { display: none; }
+:root[data-theme="compact"] .sidebar .agent-card.is-folded .agent-card-main { padding: 0 6px 0 10px; gap: 9px; }
+:root[data-theme="compact"] .sidebar .agent-card.is-folded .pixel-stage { width: 26px; height: 26px; }
+:root[data-theme="compact"] .sidebar .agent-card.is-folded .agent-card-name { font-size: 13px; font-weight: 500; color: var(--text); }
+
+/* a shell: the same row */
+:root[data-theme="compact"] .sidebar .tab-list { gap: 1px; }
+:root[data-theme="compact"] .sidebar .tab-item { min-height: 32px; padding: 0 6px 0 8px; gap: 10px; border: 0; border-radius: 8px; }
+:root[data-theme="compact"] .sidebar .tab-item::before { display: none; }
+:root[data-theme="compact"] .sidebar .tab-item.active { background: var(--band); }
+:root[data-theme="compact"] .sidebar .tab-info { flex-direction: row; align-items: baseline; gap: 8px; }
+:root[data-theme="compact"] .sidebar .tab-title { font-family: var(--sans); font-size: 13.5px; font-weight: 450; color: var(--text); flex-shrink: 0; max-width: 70%; }
+:root[data-theme="compact"] .sidebar .tab-item.active .tab-title { color: var(--text); font-weight: 450; }
+:root[data-theme="compact"] .sidebar .tab-sub { font-family: var(--sans); font-size: 11.5px; min-width: 0; }
+:root[data-theme="compact"] .sidebar .tab-idx { font-family: var(--sans); }
+:root[data-theme="compact"] .sidebar .px-mini { width: 18px; height: 18px; }
+:root[data-theme="compact"] .sidebar .px-mini svg { width: 18px; height: 18px; }
+@media (hover: hover) {
+  :root[data-theme="compact"] .sidebar .tab-item:hover { background: var(--surface-hover); }
+}
+:root[data-theme="compact"] .sidebar .pending-wt-pill { margin-top: 12px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--text) 4%, transparent); font-family: var(--sans); }
+
+/* the foot: Settings as one row over a hairline (the panels are nav rows above) */
+:root[data-theme="compact"] .sidebar-foot { padding: 8px; border-top: 1px solid var(--border); }
+:root[data-theme="compact"] .studio-dock-side .dock-btn:not([data-open-settings]) { display: none; }
+:root[data-theme="compact"] .studio-dock-side .dock-btn { flex-direction: row; justify-content: flex-start; gap: 10px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; font-size: 13.5px; font-weight: 450; color: var(--text); }
+:root[data-theme="compact"] .studio-dock-side .dock-btn svg { width: 15px; height: 15px; stroke-width: 1.5; color: var(--text-muted); }
+:root[data-theme="compact"] .studio-dock-side .dock-btn.active { background: var(--band); color: var(--text); }
+@media (hover: hover) {
+  :root[data-theme="compact"] .studio-dock-side .dock-btn:hover { background: var(--surface-hover); }
+}
+:root[data-theme="compact"] .whoami { border: 0; background: transparent; }
+
+/* the empty stage: a welcome (a box that queues a task, and what to start with) */
+:root[data-theme="compact"] .stage-empty { background: var(--bg); }
+:root[data-theme="compact"] .stage-empty:not(:has(.stage-empty-list)) .stage-empty-card { display: none; }
+:root[data-theme="compact"] .stage-empty-card { background: var(--surface); box-shadow: none; }
+:root[data-theme="compact"] .stage-empty:not(.hidden):not(:has(.stage-empty-list)) + .stage-welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  overflow-y: auto;
+  padding: 32px 24px;
+  background: var(--bg);
+}
+.welcome-inner { width: 100%; max-width: 720px; margin: auto; display: flex; flex-direction: column; align-items: center; }
+/* the brand kit's stacked logo: its file carries its own clear space */
+.welcome-logo { display: block; width: auto; height: 120px; margin: -12px 0 2px; }
+.welcome-title { margin: 0 0 22px; font-family: var(--sans); font-size: 19px; font-weight: 500; letter-spacing: -0.01em; color: var(--text); text-align: center; text-wrap: balance; }
+.welcome-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: border-color var(--dur) ease;
+}
+.welcome-box:focus-within { border-color: var(--border-strong); }
+.welcome-input {
+  width: 100%;
+  min-height: 52px;
+  max-height: 40vh;
+  resize: none;
+  padding: 4px 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  field-sizing: content;
+}
+.welcome-input::placeholder { color: var(--text-dim); }
+.welcome-box-row { display: flex; align-items: center; gap: 6px; }
+.welcome-plus,
+.welcome-send {
+  appearance: none;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease, border-color var(--dur) ease;
+}
+.welcome-send { margin-left: auto; border-color: transparent; background: var(--text); color: var(--bg); border-radius: 50%; }
+.welcome-send:disabled { opacity: var(--ctl-disabled); cursor: default; }
+.welcome-chip { position: relative; min-width: 0; height: 32px; display: inline-flex; align-items: center; gap: 7px; padding: 0 4px 0 10px; border-radius: 10px; color: var(--text-muted); transition: background var(--dur) ease; }
+.welcome-chip svg { flex-shrink: 0; }
+.welcome-chip select {
+  appearance: none;
+  min-width: 0;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 8px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.welcome-chip select:disabled { cursor: default; }
+.welcome-plus:focus-visible, .welcome-send:focus-visible, .welcome-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.welcome-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 0; }
+@media (hover: hover) {
+  .welcome-plus:hover, .welcome-chip:hover { background: var(--surface-hover); color: var(--text); }
+  .welcome-send:not(:disabled):hover { background: var(--accent-bright); }
+}
+.welcome-note { width: 100%; margin: 10px 0 0; padding: 0 14px; font-size: 12px; line-height: 1.45; color: var(--text-dim); }
+.welcome-note[data-tone="error"] { color: var(--error); }
+.welcome-for { width: 100%; margin-top: 34px; }
+.welcome-for-head { display: flex; align-items: center; gap: 8px; padding: 0 6px 10px; font-size: 12.5px; color: var(--text-muted); }
+.welcome-for-count { min-width: 18px; padding: 0 5px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 11px; font-weight: 600; line-height: 17px; text-align: center; }
+.welcome-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.welcome-card {
+  appearance: none;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+.welcome-card-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 500; }
+.welcome-card-kicker svg { color: var(--accent); }
+.welcome-card-text { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.welcome-card-sub { font-size: 12px; line-height: 1.45; color: var(--text-dim); }
+.welcome-card-go { margin-top: auto; height: 30px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 13px; font-weight: 500; transition: background var(--dur) ease; }
+.welcome-card-go kbd { font-family: var(--sans); font-size: 11px; font-weight: 400; color: var(--text-dim); }
+@media (hover: hover) {
+  .welcome-card:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--text) 2%, transparent); }
+  .welcome-card:hover .welcome-card-go { background: color-mix(in srgb, var(--text) 11%, transparent); }
+}
+@media (max-width: 860px) {
+  :root[data-theme="compact"] .stage-empty:not(.hidden):not(:has(.stage-empty-list)) + .stage-welcome { padding: 20px 14px; }
+  .welcome-inner { margin: 0 auto; }
+  .welcome-title { font-size: 18px; margin-bottom: 16px; }
+  .welcome-input { font-size: 16px; }
+  .welcome-plus, .welcome-send, .welcome-chip, .welcome-chip select { height: 40px; }
+  .welcome-plus, .welcome-send { width: 40px; }
+  .welcome-for { margin-top: 24px; }
+  .welcome-card { min-height: 0; }
+  .welcome-card-go { height: 40px; margin-top: 6px; }
+  .welcome-card-go kbd { display: none; }
+}
+/* the Compact theme: Overview's row sits on the grid, and an idle agent's pill keeps only its work (the word says nothing new) */
+:root[data-theme="compact"] .sidebar .overview-cta { margin-bottom: 0; }
+:root[data-theme="compact"] .sidebar .agent-card[data-axis="idle"] .agent-state-pill > span.agent-state-box:not(:only-child) { display: none; }
+:root[data-theme="compact"] .sidebar .agent-card[data-axis="idle"] .agent-state-pill > .work-chip { border-left: 0; }
+@media (max-width: 860px) {
+  /* room under the last card for the phone's dock, which floats over the stage */
+  :root[data-theme="compact"] .stage-empty:not(.hidden):not(:has(.stage-empty-list)) + .stage-welcome { padding-bottom: 110px; }
+}
+/* the Compact theme: the dot of Settings (an update, the storage) at the end of its row */
+/* a newer SwarmBox (blue) or a disk running low (amber, red): a badge on the gear itself */
+:root[data-theme="compact"] .studio-dock-side .dock-btn { position: relative; }
+:root[data-theme="compact"] .studio-dock-side .dock-btn > .update-dot,
+:root[data-theme="compact"] .studio-dock-side .dock-btn > .storage-dot { position: absolute; top: 5px; left: 18px; right: auto; width: 7px; height: 7px; margin: 0; box-shadow: 0 0 0 2px var(--surface); }
+
+/* The Compact theme, the brand (the brand kit of public/brand/): the official horizontal logo in the sidebar's head, Inter as the kit
+   ships it (medium and bold; its own family name, so no other theme's text changes), the kit's colours in app/themes.js. */
+@font-face { font-family: "SwarmBox Inter"; font-style: normal; font-weight: 400 500; font-display: swap; src: url("/brand/Inter-Medium.ttf") format("truetype"); }
+@font-face { font-family: "SwarmBox Inter"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("/brand/Inter-Bold.ttf") format("truetype"); }
+:root[data-theme="compact"] { --sans: "SwarmBox Inter", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+:root[data-theme="compact"] .sidebar .brand > .brand-mark,
+:root[data-theme="compact"] .sidebar .brand > .brand-name { display: none; }
+:root[data-theme="compact"] .sidebar-head { height: 48px; padding-left: 8px; border-bottom: 0; }
+:root[data-theme="compact"] .sidebar .brand { padding: 0 6px 0 0; margin-left: 0; }
+/* never stretched: the file's own ratio; its built-in margin is its clear space */
+.brand-logo { display: block; height: 32px; width: auto; flex-shrink: 0; }
+:root[data-theme="compact"] .sidebar-body { padding-top: 2px; }
+

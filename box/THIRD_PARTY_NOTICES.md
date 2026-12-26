@@ -220,6 +220,13 @@ in the image, where they were installed.
 - used only when the host gives the box a GPU (docs/gpu.md): `nvidia-ctk` writes the CDI spec of the box, `nvidia-cdi-hook` is what that spec runs for each nested container. The NVIDIA driver is never in the image: it comes from the host.
 - [verified: LICENSE of tag v1.20.2, "Apache License Version 2.0, January 2004"; the checksums file of the v1.20.2 release; 2026-12-02]
 
+### Inter
+
+- Version: 4.001 (`container/web/herdr/public/brand/Inter-Medium.ttf` and `Inter-Bold.ttf`, with their license beside them, `Inter-OFL.txt`; the interface font of the Web Studio's Compact theme)
+- License: OFL-1.1
+- Source: https://github.com/rsms/inter
+- [owner-check: the version in the `name` table of the two files, which come from the SwarmBox brand kit]
+
 ### Herdr Web Gateway & Terminal Cockpit npm packages (`ws`, `@xterm/xterm`, `@xterm/headless`, `@xterm/addon-canvas`, `@xterm/addon-fit`, `@xterm/addon-unicode11`, `@xterm/addon-web-links`, `@fontsource/noto-sans-symbols-2`, `@azurity/pure-nerd-font`)
 
 - Versions: `ws` 8.23.0, `@xterm/xterm` 5.5.0, `@xterm/headless` 5.5.0, `@xterm/addon-canvas` 0.7.0, `@xterm/addon-fit` 0.10.0, `@xterm/addon-unicode11` 0.9.0, `@xterm/addon-web-links` 0.11.0, `@fontsource/noto-sans-symbols-2` 5.3.0, `@azurity/pure-nerd-font` 3.0.5 (pinned in `container/web/herdr/package.json`)

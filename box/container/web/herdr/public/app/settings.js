@@ -670,7 +670,7 @@ export function renderAppearanceSection() {
     }, [
       mini,
       el('div', { class: 'theme-card-foot' }, [
-        el('span', { class: 'theme-card-name', text: th.label || key }),
+        el('span', { class: 'theme-card-name', text: (th.labelKey && t(th.labelKey)) || th.label || key }),
         el('span', { class: 'theme-card-check', text: '✓' }),
       ]),
     ]);

@@ -59,6 +59,8 @@
       <button type="button" class="brand" id="btn-about" title="About SwarmBox" data-i18n-title="page.about" aria-label="About SwarmBox" data-i18n-aria-label="page.about">
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">SWARMBOX</span>
+        <!-- Compact theme only: the official horizontal logo of the brand kit (public/brand/), which takes the place of the two above -->
+        <img class="brand-logo compact-only" src="/brand/swarmbox-horizontal-for-dark-background.svg" alt="" width="141" height="32" decoding="async">
         <span class="busy-pill brand-busy hidden" id="agents-busy-count" data-i18n="page.busy_none">0 busy</span>
       </button>
       <button class="icon-btn" id="btn-sidebar-close" title="Collapse sidebar (Alt+B)" data-i18n-title="page.collapse_sidebar_title" aria-label="Collapse sidebar" data-i18n-aria-label="page.collapse_sidebar">
@@ -68,6 +70,14 @@
 
     <div class="sidebar-body">
       <!-- The Overview (app/overview.js): every agent as a card and the task queue, over the terminal; its badge counts what waits on the user -->
+      <!-- Compact theme only (hidden elsewhere by .compact-only): the command palette as a search row (app/welcome.js) -->
+      <button type="button" class="quick-actions compact-only" id="btn-quick-actions" data-open-palette title="Commands (Alt+K)" data-i18n-title="page.quick_actions_title">
+        <span class="new-agent-cta-left">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+          <span data-i18n="page.quick_actions">Quick actions</span>
+        </span>
+        <kbd class="new-agent-cta-kbd" id="quick-actions-kbd"></kbd>
+      </button>
       <button type="button" class="overview-cta" id="btn-overview" data-open-overview aria-pressed="false" title="Overview: every agent and the task queue (Alt+O)" data-i18n-title="overview.open_title">
         <span class="new-agent-cta-left">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
@@ -83,6 +93,17 @@
         </span>
         <kbd class="new-agent-cta-kbd" data-shortcut="new_agent">Alt+A</kbd>
       </button>
+
+      <nav class="side-nav compact-only" aria-label="Studio" data-i18n-aria-label="page.dock">
+        <a class="side-nav-row" data-panel="browser" href="/browser" target="_blank" rel="noopener" title="Browser" data-i18n-title="page.browser_dock_title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="page.browser_panel">Browser</span></a>
+        <a class="side-nav-row" data-panel="previews" href="/previews" target="_blank" rel="noopener" title="Previews (Alt+P)" data-i18n-title="page.previews_dock_title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg><span data-i18n="page.previews">Previews</span><span class="dock-badge hidden" data-previews-up></span></a>
+        <a class="side-nav-row" data-panel="usage" href="/usage" target="_blank" rel="noopener" title="Usage (Alt+U)" data-i18n-title="page.usage_dock_title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg><span data-i18n="page.usage_panel">Usage</span></a>
+      </nav>
+
+      <div class="side-empty-sec compact-only" id="side-agents-empty">
+        <div class="section-label"><div class="section-label-left"><span data-i18n="page.agents">Agents</span></div></div>
+        <p class="side-empty" data-i18n="page.side_no_agents">No agents yet</p>
+      </div>
 
       <div class="sidebar-section sidebar-agents" id="sidebar-agents-section">
         <div class="agent-cards" id="sidebar-agents"></div>
@@ -110,6 +131,7 @@
           </button>
         </div>
         <div class="tab-list" id="sidebar-tabs" role="tablist" aria-label="Shells" data-i18n-aria-label="page.shells"></div>
+        <p class="side-empty compact-only" data-i18n="page.side_no_shells">No open shell</p>
       </div>
 
       <button type="button" class="pending-wt-pill hidden" id="sidebar-pending-wt" title="View pending Git worktrees" data-i18n-title="page.pending_wt_title">
@@ -233,6 +255,48 @@
     <div class="term-wrap" id="term-wrap">
       <div id="terminal"></div>
       <div class="stage-empty hidden" id="stage-empty"></div>
+      <!-- Compact theme only: the empty stage as a welcome (app/welcome.js). app.css shows it while #stage-empty is, and has no parked list -->
+      <section class="stage-welcome" id="stage-welcome" aria-labelledby="welcome-title">
+        <div class="welcome-inner">
+          <img class="welcome-logo" src="/brand/swarmbox-stacked-for-dark-background.svg" alt="SwarmBox" width="178" height="120" decoding="async" loading="lazy">
+          <h2 class="welcome-title" id="welcome-title" data-i18n="page.welcome_title">What should we work on?</h2>
+          <form class="welcome-box" id="welcome-form" novalidate>
+            <textarea class="welcome-input" id="welcome-input" rows="2" maxlength="8000" autocomplete="off" placeholder="Describe a task for an agent…" data-i18n-placeholder="page.welcome_ph" aria-label="Task for an agent" data-i18n-aria-label="page.welcome_input"></textarea>
+            <div class="welcome-box-row">
+              <button type="button" class="welcome-plus" id="welcome-new-agent" title="New agent in any project" data-i18n-title="page.new_agent_any_title" aria-label="New agent" data-i18n-aria-label="page.new_agent"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+              <label class="welcome-chip">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/></svg>
+                <select id="welcome-project" aria-label="Project" data-i18n-aria-label="page.welcome_project"></select>
+              </label>
+              <button type="submit" class="welcome-send" id="welcome-send" title="Add to the task queue" data-i18n-title="page.welcome_send" aria-label="Add to the task queue" data-i18n-aria-label="page.welcome_send"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+            </div>
+          </form>
+          <p class="welcome-note" id="welcome-note" role="status" aria-live="polite" data-i18n="page.welcome_hint">Enter adds it to the task queue of the project: an agent takes it in a worktree of its own.</p>
+          <div class="welcome-for">
+            <div class="welcome-for-head"><span data-i18n="page.welcome_for_you">For you</span><span class="welcome-for-count">3</span></div>
+            <div class="welcome-cards">
+              <button type="button" class="welcome-card" data-welcome="agent">
+                <span class="welcome-card-kicker"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8Z"/></svg><span data-i18n="page.welcome_suggestion">Suggestion</span></span>
+                <span class="welcome-card-text" data-i18n="page.welcome_card_agent">Start an agent in one of your projects</span>
+                <span class="welcome-card-sub" data-i18n="page.welcome_card_agent_sub">Pick the folder, the agent and its worktree</span>
+                <span class="welcome-card-go"><span data-i18n="page.new_agent">New agent</span><kbd data-shortcut="new_agent">Alt+A</kbd></span>
+              </button>
+              <button type="button" class="welcome-card" data-welcome="shell">
+                <span class="welcome-card-kicker"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8Z"/></svg><span data-i18n="page.welcome_suggestion">Suggestion</span></span>
+                <span class="welcome-card-text" data-i18n="page.welcome_card_shell">Open a shell and look around the box</span>
+                <span class="welcome-card-sub" data-i18n="page.welcome_card_shell_sub">A plain terminal tab in your home folder</span>
+                <span class="welcome-card-go"><span data-i18n="page.welcome_card_shell_go">New shell</span><kbd data-shortcut="new_shell">Alt+N</kbd></span>
+              </button>
+              <button type="button" class="welcome-card" data-welcome="overview">
+                <span class="welcome-card-kicker"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8Z"/></svg><span data-i18n="page.welcome_suggestion">Suggestion</span></span>
+                <span class="welcome-card-text" data-i18n="page.welcome_card_overview">See every agent and the task queue</span>
+                <span class="welcome-card-sub" data-i18n="page.welcome_card_overview_sub">What runs, what waits on you, what is done</span>
+                <span class="welcome-card-go"><span data-i18n="overview.title">Overview</span><kbd data-shortcut="overview">Alt+O</kbd></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
       <div class="term-stage-loader" id="term-stage-loader">
         <div class="stage-loader-wrap">
           <div class="boot-emblem stage-loader-emblem" aria-hidden="true">

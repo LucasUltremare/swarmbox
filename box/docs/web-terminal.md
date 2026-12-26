@@ -34,7 +34,8 @@ hidden, and in the foot of the sessions sheet on a phone. Usage ([usage.md](usag
 side panel (a full-screen sheet on a phone); a Ctrl/Cmd, Shift or middle click opens them in a browser tab instead. A button is lit while
 what it opens is open, and Previews shows how many shared previews answer.
 
-**Themes.** Eight, five dark and three light, shared with the cockpit: [theme.md](theme.md).
+**Themes.** Nine, six dark and three light, shared with the cockpit: [theme.md](theme.md). One of them, Compact, also changes the
+layout of the sidebar and of the empty stage; the other eight only change colors.
 
 ## Keys
 
