@@ -18,3 +18,11 @@ hold a secret (`secrets.md`). Nothing is pushed: that stays a separate step.
 A task fails when its agent cannot start or its tab is closed before the end; the worktree is kept, and **Try again** starts over in a new one.
 The queue survives a restart of the box (`~/.local/state/swarmbox/tasks.json`). A task knows its agent's state from what the agent reports
 (OSC 7501), so an agent that reports none stays "running" until you look at its terminal.
+
+## The timeline
+
+The command palette's *Timeline* (and, in the Compact theme, a row of the sidebar) lays over the stage what happened in the box, newest
+first, grouped by day, week or month: tasks queued, started, ready for review, approved or discarded; agents and shells opened; the
+prompts you sent; what the Sysop did; and the commits of each project (`git log --all --no-merges` of the last 180 days, read at most
+every 20 seconds). It is read-only and keeps nothing of its own: `GET /api/timeline` builds it from the task queue, the open tabs, the
+prompt store, the Sysop's events and git. A row opens its tab when the tab is still there, or the task's review. `Esc` closes it.

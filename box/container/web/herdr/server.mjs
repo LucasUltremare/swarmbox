@@ -274,7 +274,7 @@ export function createGateway(options = {}) {
   const reservedPorts = [7681, ...(options.reservedPorts || [])];
   // The previews gallery (/previews, /api/previews: previews-gallery.mjs)
   const previewsGallery = options.previewsGallery || createPreviewsGallery({ registryFile: options.previewRegistry, reservedPorts });
-  const httpHandler = createHttpHandler({ hc, hub, worktreeHub, ptyBridge, runWt, previewsGallery, handleMobile, tasks });
+  const httpHandler = createHttpHandler({ hc, hub, worktreeHub, ptyBridge, runWt, previewsGallery, handleMobile, tasks, promptStore });
   // Previews (<N>.localhost, <N>.<domain>, <name>.<domain>): a port of the box by its own name, checked before any route of the Studio
   const previews = options.previews || createPreviewProxy({ registryFile: options.previewRegistry, reservedPorts });
   const server = http.createServer((req, res) => {

@@ -28,10 +28,11 @@ import sysop from './sysop.js';
 import tabs from './tabs.js';
 import terminal from './terminal.js';
 import themes from './themes.js';
+import timeline from './timeline.js';
 import tour from './tour.js';
 import usage from './usage.js';
 import viewer from './viewer.js';
 import voice from './voice.js';
 import worktrees from './worktrees.js';
 
-export default { auth, browser, chrome, common, errors, newagent, overview, page, palette, preview, previews, settings, sysop, tabs, terminal, themes, tour, usage, viewer, voice, worktrees };
+export default { auth, browser, chrome, common, errors, newagent, overview, page, palette, preview, previews, settings, sysop, tabs, terminal, themes, timeline, tour, usage, viewer, voice, worktrees };

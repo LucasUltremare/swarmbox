@@ -122,6 +122,7 @@ import { initPagePanel, resumePreview, openPanel, closePanel, togglePanel, panel
 import { bindLinkClicks } from './app/link-router.js';
 import { initStudioDock } from './app/studio-dock.js';
 import { initWelcome } from './app/welcome.js';
+import { initTimeline } from './app/timeline.js';
 import {
   initOverview, renderOverview, openOverview, toggleOverview, isOverviewOpen, overviewEscape, overviewOwnsKey, tabOpened as overviewTabOpened,
   noteOverviewMessage,
@@ -990,6 +991,7 @@ bindLinkClicks();
 initStudioDock({ closeSheet: () => setMobileSessions(false) });
 initOverview({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker: true }) });
 initWelcome({ newAgent: () => openNewAgentPopover(false, '', { showProjectPicker: true }) });
+initTimeline();
 initVoice();
 initSettings();
 initBoxUpdate();

@@ -11216,3 +11216,89 @@ body.is-dragging-list, body.is-dragging-list * { cursor: grabbing !important; }
 .brand-logo { display: block; height: 32px; width: auto; flex-shrink: 0; }
 :root[data-theme="compact"] .sidebar-body { padding-top: 2px; }
 
+/* ==== The timeline (app/timeline.js) ==================================================================================================
+   What happened in the box, over the stage: a title and Day / Week / Month, then one line down the page with a dot per group and, off
+   it, a smaller dot per row. The row under the pointer or the focus takes a soft band and the accent in its dot. */
+.timeline { position: absolute; inset: 0; z-index: 8; display: flex; overflow-y: auto; background: var(--bg); color: var(--text); font-family: var(--sans); }
+.timeline[hidden] { display: none; }
+.tl-inner { width: 100%; max-width: 760px; margin: 0 auto; padding: 40px 32px 72px; display: flex; flex-direction: column; min-height: min-content; }
+.tl-head { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+.tl-title { margin: 0 auto 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+.tl-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.tl-seg button {
+  appearance: none;
+  min-width: 58px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+.tl-seg button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.tl-seg button:focus-visible, .tl-row:focus-visible, .tl-retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) { .tl-seg button:not([aria-pressed="true"]):hover { color: var(--text); } }
+.tl-body { --tl-line: color-mix(in srgb, var(--text) 16%, transparent); position: relative; }
+.tl-group { position: relative; padding-bottom: 18px; }
+/* the line: from each group's dot down to the next one */
+.tl-group::before { content: ""; position: absolute; left: 9px; top: 26px; bottom: -8px; width: 1px; background: var(--tl-line, var(--border-strong)); }
+.tl-group:last-of-type::before { bottom: 26px; }
+.tl-group-head { display: flex; align-items: center; gap: 14px; margin: 0; height: 36px; font-size: 16px; font-weight: 600; letter-spacing: -0.005em; }
+.tl-group-head .tl-dot { width: 9px; height: 9px; margin-left: 5px; background: var(--text-muted); }
+.tl-dot { display: block; flex-shrink: 0; border-radius: 50%; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
+.tl-items { list-style: none; margin: 0; padding: 2px 0 0 26px; }
+.tl-item { position: relative; }
+/* the branch off the line to a row: a quarter turn */
+.tl-item::before { content: ""; position: absolute; left: -17px; top: -4px; width: 20px; height: 24px; border: solid var(--tl-line, var(--border-strong)); border-width: 0 0 1px 1px; border-bottom-left-radius: 12px; pointer-events: none; }
+.tl-row {
+  appearance: none;
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.4;
+  text-align: left;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+button.tl-row { cursor: pointer; }
+.tl-row .tl-dot { width: 7px; height: 7px; background: color-mix(in srgb, var(--text) 34%, transparent); }
+.tl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-meta { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.tl-item[data-verb="failed"] .tl-row .tl-dot { background: var(--error); }
+.tl-item[data-verb="needs_you"] .tl-row .tl-dot { background: var(--warn); }
+.tl-item[data-verb="review"] .tl-row .tl-dot, .tl-item[data-verb="approved"] .tl-row .tl-dot { background: var(--ok); }
+.tl-row:focus-visible { background: var(--surface-hover); color: var(--text); }
+.tl-row:focus-visible .tl-dot { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px var(--accent); }
+@media (hover: hover) {
+  .tl-row:hover { background: var(--surface-hover); color: var(--text); }
+  .tl-row:hover .tl-dot { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px var(--accent); }
+}
+.tl-more { margin: 6px 0 0 36px; font-size: 12px; color: var(--text-dim); }
+.tl-empty { margin: 12vh auto 0; max-width: 380px; text-align: center; }
+.tl-empty-title { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.tl-empty-sub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.tl-retry { appearance: none; margin-top: 10px; height: var(--ctl-lg); padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--r); background: transparent; color: var(--text); font-family: var(--sans); font-size: 13px; cursor: pointer; }
+@media (max-width: 860px) {
+  .tl-inner { padding: 20px 14px 120px; }
+  .tl-head { flex-wrap: wrap; margin-bottom: 18px; }
+  .tl-title { font-size: 20px; }
+  .tl-seg button { height: 36px; }
+  .tl-row { flex-wrap: wrap; row-gap: 0; min-height: 48px; }
+  .tl-text { flex-basis: calc(100% - 24px); white-space: normal; }
+  .tl-meta { max-width: 100%; margin-left: 19px; }
+}
+
+

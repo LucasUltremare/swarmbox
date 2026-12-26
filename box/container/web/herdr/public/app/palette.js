@@ -169,6 +169,7 @@ export function buildCommands(projects = []) {
   action('sysop-focus', t('palette.focus_sysop'), { hint: formatShortcut('sysop_focus'), keywords: keywords('kw_sysop_focus'), run: () => runShortcut({ action: 'sysop-focus' }) });
   action('sysop-now', t('palette.sysop_now'), { hint: formatShortcut('sysop_now'), keywords: keywords('kw_sysop_now'), run: () => runShortcut({ action: 'sysop-now' }) });
   action('sysop-reset-width', t('palette.reset_sysop_width'), { keywords: keywords('kw_sysop_reset_width'), run: () => runShortcut({ action: 'sysop-reset-width' }) });
+  if (typeof actions.openTimeline === 'function') action('timeline', t('timeline.palette'), { sub: t('timeline.palette_sub'), run: () => actions.openTimeline() });
   action('overview', t('overview.palette_agents'), { sub: t('overview.palette_agents_sub'), hint: formatShortcut('overview'), keywords: keywords('kw_overview'), run: () => runShortcut({ action: 'overview', view: 'agents' }) });
   if (Array.isArray(state.tasks)) {
     action('tasks', t('overview.palette_tasks'), { sub: t('overview.palette_tasks_sub'), keywords: keywords('kw_tasks'), run: () => runShortcut({ action: 'overview', view: 'tasks' }) });

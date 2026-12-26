@@ -3,10 +3,35 @@
 import { readBody, sendJson } from './http-utils.mjs';
 import { TaskError } from './tasks.mjs';
 import { whoami } from './tailscale-access.mjs';
+import { createTimeline } from './timeline.mjs';
+import { isHiddenTerminal } from './hc-client.mjs';
+import { discoverProjects, enrichTerminalsWithRepo } from './repo-discovery.mjs';
+import { readPins } from './pins-store.mjs';
+import { SYSOP_STATE_DIR, readSystemEvents } from './sysop-store.mjs';
 
-export async function handleTaskRoutes(req, res, url, pathname, { tasks }) {
+let timeline = null;
+function timelineOf({ tasks, hc, promptStore }) {
+  if (!timeline) {
+    const live = () => enrichTerminalsWithRepo(((hc && hc.listSnapshot()) || []).filter((t) => t.state === 'live' && !isHiddenTerminal(t)));
+    timeline = createTimeline({
+      tasks: () => (tasks ? tasks.snapshot().tasks : []),
+      terminals: live,
+      promptsOf: (term) => (promptStore ? promptStore.list(term) : []),
+      projects: () => discoverProjects((hc && hc.listSnapshot()) || [], readPins()),
+      sysop: () => readSystemEvents(SYSOP_STATE_DIR, 200),
+    });
+  }
+  return timeline;
+}
+
+export async function handleTaskRoutes(req, res, url, pathname, { tasks, hc, promptStore }) {
   if (pathname === '/api/whoami' && req.method === 'GET') {
     sendJson(res, 200, whoami(req));
+    return true;
+  }
+  // The timeline (timeline.mjs): read-only, what the box already keeps about its tasks, sessions, prompts and commits
+  if (pathname === '/api/timeline' && req.method === 'GET') {
+    sendJson(res, 200, await timelineOf({ tasks, hc, promptStore }).read());
     return true;
   }
   const m = pathname.match(/^\/api\/tasks(?:\/(t-[0-9a-f]{10})(?:\/(diff|approve|changes|discard|retry))?)?$/);
